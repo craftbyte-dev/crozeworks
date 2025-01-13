@@ -1,0 +1,6 @@
+/crozeworks
+/crozeworks.exe
+*.out
+*.svg
+!examples/*.svg
+/dist/
