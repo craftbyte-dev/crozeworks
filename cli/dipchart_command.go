@@ -6,13 +6,14 @@ import (
 	"strconv"
 
 	"github.com/craftbyte-dev/crozeworks/gauge"
+	"github.com/craftbyte-dev/crozeworks/svg"
 	"github.com/craftbyte-dev/crozeworks/units"
 )
 
 func init() {
 	register("dipchart", command{
 		summary: "a dip chart for a cask: contents for each depth, or the depth for each volume",
-		usage:   "crozeworks dipchart CASK [--position side|head] (--step D | --every V) [--csv | --json]",
+		usage:   "crozeworks dipchart CASK [--position side|head] (--step D | --every V) [--csv | --json] [--svg FILE]",
 		run:     runDipchart,
 	})
 	examples["dipchart"] = "crozeworks dipchart --cask barrel --step 20mm"
@@ -27,6 +28,7 @@ func runDipchart(e env, args []string) error {
 	everyText := fs.String("every", "", "a line for every volume, such as 5 l")
 	asCSV := fs.Bool("csv", false, "write the chart as CSV, in the chosen units without names")
 	asJSON := fs.Bool("json", false, "write the chart as JSON, in millimetres and litres")
+	svgPath := fs.String("svg", "", "also draw the chart into this SVG file")
 	if err := noFiles(fs, args); err != nil {
 		return err
 	}
@@ -68,6 +70,18 @@ func runDipchart(e env, args []string) error {
 			}
 		}
 		if lines, err = gauge.ByDepth(c, pos, step); err != nil {
+			return err
+		}
+	}
+	if *svgPath != "" {
+		wet := make([]float64, len(lines))
+		vol := make([]float64, len(lines))
+		for i, l := range lines {
+			wet[i] = units.In(l.Wet, units.Length, sys.Length)
+			vol[i] = units.In(l.Contents, units.Volume, sys.Volume)
+		}
+		title := fmt.Sprintf("dip chart: %s %s", c.Name, pos)
+		if err := writeFile(*svgPath, svg.DipChart(title, wet, vol, sys.Length, sys.Volume)); err != nil {
 			return err
 		}
 	}

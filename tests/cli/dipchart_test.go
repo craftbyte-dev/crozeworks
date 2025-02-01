@@ -3,6 +3,8 @@ package cli_test
 import (
 	"encoding/csv"
 	"encoding/json"
+	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"testing"
@@ -92,5 +94,25 @@ func TestDipchartMistakes(t *testing.T) {
 		if r := run(args...); r.code != cli.Failed {
 			t.Fatalf("%v: got %d %q", args, r.code, r.err)
 		}
+	}
+}
+
+func TestDipchartSVG(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "chart.svg")
+	r := run("dipchart", "--cask", "hogshead", "--svg", path, "--units", "imperial")
+	code(t, r, cli.OK)
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"<svg", "dip chart: hogshead on its side", "wet dip, in", "contents, imp gal"} {
+		if !strings.Contains(string(raw), want) {
+			t.Fatalf("drawing lacks %q", want)
+		}
+	}
+	r = run("dipchart", "--cask", "hogshead", "--svg", filepath.Join(dir, "no", "such", "x.svg"))
+	if r.code != cli.Failed || !strings.Contains(r.err, "could not write") {
+		t.Fatalf("got %d %q", r.code, r.err)
 	}
 }

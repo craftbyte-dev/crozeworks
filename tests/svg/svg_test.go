@@ -1,0 +1,105 @@
+package svg_test
+
+import (
+	"encoding/xml"
+	"io"
+	"math"
+	"strings"
+	"testing"
+
+	"github.com/craftbyte-dev/crozeworks/svg"
+)
+
+// wellFormed parses a drawing as XML and fails on any error.
+func wellFormed(t *testing.T, doc string) {
+	t.Helper()
+	dec := xml.NewDecoder(strings.NewReader(doc))
+	for {
+		_, err := dec.Token()
+		if err == io.EOF {
+			return
+		}
+		if err != nil {
+			t.Fatalf("not well formed: %v\n%s", err, doc)
+		}
+	}
+}
+
+func TestNice(t *testing.T) {
+	cases := []struct {
+		span float64
+		n    int
+		want float64
+	}{
+		{100, 5, 20}, {580, 8, 100}, {199.6, 6, 50}, {1, 4, 0.25}, {0.58, 8, 0.1}, {7, 7, 1},
+		{0, 5, 1}, {-3, 5, 1}, {10, 0, 1}, {math.Inf(1), 3, 1},
+	}
+	for _, c := range cases {
+		if got := svg.Nice(c.span, c.n); math.Abs(got-c.want) > 1e-12 {
+			t.Fatalf("Nice(%v, %d) = %v, want %v", c.span, c.n, got, c.want)
+		}
+	}
+}
+
+func TestLabel(t *testing.T) {
+	cases := []struct {
+		v, step float64
+		want    string
+	}{{100, 20, "100"}, {0.25, 0.25, "0.25"}, {-0.0000001, 0.5, "0.0"}, {1.5, 0.5, "1.5"}}
+	for _, c := range cases {
+		if got := svg.Label(c.v, c.step); got != c.want {
+			t.Fatalf("Label(%v, %v) = %q, want %q", c.v, c.step, got, c.want)
+		}
+	}
+}
+
+func TestPrimitives(t *testing.T) {
+	d := svg.New(100, 50)
+	d.Title("a <title> & more")
+	d.Line(0, 0, 10, 10, svg.Style{Stroke: "red", Width: 1.5, Dash: "2 2"})
+	d.Rect(1, 1, -5, 3, svg.Style{Fill: "blue"})
+	d.Circle(5, 5, 2, svg.Style{})
+	d.Poly([]float64{0, 1}, []float64{0, 1}, true, svg.Style{Stroke: "black"})
+	d.Poly([]float64{0, 1}, []float64{0, 1}, false, svg.Style{Stroke: "black"})
+	d.Text(1, 1, "middle", "x < y")
+	out := d.String()
+	wellFormed(t, out)
+	for _, want := range []string{`width="100"`, `stroke-dasharray="2 2"`, `width="0"`, "<polygon", "<polyline",
+		"a &lt;title&gt; &amp; more", "x &lt; y", `stroke-width="1.5"`} {
+		if !strings.Contains(out, want) {
+			t.Fatalf("lacks %q:\n%s", want, out)
+		}
+	}
+}
+
+func TestAxesWidenToWholeTicks(t *testing.T) {
+	d := svg.New(400, 300)
+	c := svg.Axes(d, 50, 20, 300, 200, 0, 580, 0, 199.6, "dip", "litres")
+	if c.X0 != 0 || c.X1 != 600 || c.Y1 != 200 {
+		t.Fatalf("got %v %v %v", c.X0, c.X1, c.Y1)
+	}
+	if c.X(0) != 50 || c.X(600) != 350 || c.Y(0) != 220 || c.Y(200) != 20 {
+		t.Fatal("mapping")
+	}
+	e := svg.Axes(svg.New(10, 10), 0, 0, 10, 10, 5, 5, 3, 2, "", "")
+	if !(e.X1 > e.X0 && e.Y1 > e.Y0) {
+		t.Fatal("an empty range must still make a chart")
+	}
+}
+
+func TestDipChart(t *testing.T) {
+	wet := []float64{0, 100, 200, 300, 400, 500, 580}
+	litres := []float64{0, 12, 40, 100, 160, 188, 199.6}
+	out := svg.DipChart("barrel on its side", wet, litres, "mm", "l")
+	wellFormed(t, out)
+	for _, want := range []string{"barrel on its side", "wet dip, mm", "contents, l", "1/4", "2/4", "3/4", "#7a3e12"} {
+		if !strings.Contains(out, want) {
+			t.Fatalf("lacks %q", want)
+		}
+	}
+	empty := svg.DipChart("nothing", nil, nil, "mm", "l")
+	wellFormed(t, empty)
+	if !strings.Contains(empty, "no dips to draw") {
+		t.Fatal("empty chart")
+	}
+}
