@@ -2,6 +2,9 @@ package cli
 
 import (
 	"flag"
+	"fmt"
+	"strconv"
+	"strings"
 
 	"github.com/craftbyte-dev/crozeworks/cask"
 	"github.com/craftbyte-dev/crozeworks/units"
@@ -101,4 +104,50 @@ func (s caskSpec) resolve() (cask.Cask, error) {
 		return c, err
 	}
 	return c, nil
+}
+
+// DefaultStave is the stave thickness taken when neither a standard size nor --stave
+// gives one: an inch and a sixteenth, as American barrel staves are dressed.
+const DefaultStave = 0.027
+
+// thickness is the stave thickness: --stave if given, else the standard size's, else the
+// default.
+func (s caskSpec) thickness() (float64, error) {
+	if *s.stave != "" {
+		v, err := units.Positive(*s.stave, units.Length)
+		if err != nil {
+			return 0, usagef("--stave: %v", err)
+		}
+		return v, nil
+	}
+	if *s.name != "" {
+		if e, err := cask.Named(*s.name); err == nil {
+			return e.Stave, nil
+		}
+	}
+	return DefaultStave, nil
+}
+
+// parseList reads a list of quantities split by commas, where a unit written once at the
+// end serves every bare number: "62, 70, 55 mm" or "2.5in, 60mm".
+func parseList(text string, kind units.Kind) ([]float64, error) {
+	parts := strings.Split(text, ",")
+	last := strings.TrimSpace(parts[len(parts)-1])
+	unit := strings.TrimLeft(last, "0123456789.+-eE ")
+	var out []float64
+	for i, p := range parts {
+		p = strings.TrimSpace(p)
+		if p == "" {
+			return nil, fmt.Errorf("item %d of the list is empty", i+1)
+		}
+		if _, err := strconv.ParseFloat(p, 64); err == nil && unit != "" {
+			p += " " + unit
+		}
+		v, err := units.Positive(p, kind)
+		if err != nil {
+			return nil, fmt.Errorf("item %d: %v", i+1, err)
+		}
+		out = append(out, v)
+	}
+	return out, nil
 }
