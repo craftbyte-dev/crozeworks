@@ -2,6 +2,8 @@ package cli_test
 
 import (
 	"encoding/json"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -90,6 +92,31 @@ func TestGaugeMistakes(t *testing.T) {
 	r = run("gauge", "--outside", "--length", "35in", "--bilge", "25in", "--head", "21in",
 		"--stave", "12in", "--head-thickness", "1in", "--chime", "0in")
 	if r.code != cli.Failed || !strings.Contains(r.err, "no cask") {
+		t.Fatalf("got %d %q", r.code, r.err)
+	}
+}
+
+func TestGaugeAndDipDraw(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "cask.svg")
+	r := run("gauge", "--cask", "puncheon", "--svg", path)
+	code(t, r, cli.OK)
+	raw, err := os.ReadFile(path)
+	if err != nil || !strings.Contains(string(raw), "<svg") || strings.Contains(string(raw), "wet dip") {
+		t.Fatalf("drawing %v %q", err, raw)
+	}
+	r = run("dip", "--cask", "puncheon", "--wet", "500mm", "--svg", path)
+	code(t, r, cli.OK)
+	raw, _ = os.ReadFile(path)
+	if !strings.Contains(string(raw), "puncheon with a wet dip of 500 mm") {
+		t.Fatal("dip drawing has no level")
+	}
+	r = run("dip", "--cask", "puncheon", "--wet", "500mm", "--position", "head", "--svg", path)
+	if r.code != cli.Usage || !strings.Contains(r.err, "lying bung up") {
+		t.Fatalf("got %d %q", r.code, r.err)
+	}
+	r = run("gauge", "--cask", "puncheon", "--stave", "x", "--svg", path)
+	if r.code != cli.Usage {
 		t.Fatalf("got %d %q", r.code, r.err)
 	}
 }

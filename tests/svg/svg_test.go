@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/craftbyte-dev/crozeworks/cask"
 	"github.com/craftbyte-dev/crozeworks/svg"
 )
 
@@ -101,5 +102,29 @@ func TestDipChart(t *testing.T) {
 	wellFormed(t, empty)
 	if !strings.Contains(empty, "no dips to draw") {
 		t.Fatal("empty chart")
+	}
+}
+
+func TestProfile(t *testing.T) {
+	e, err := cask.Named("barrel")
+	if err != nil {
+		t.Fatal(err)
+	}
+	hoops := []svg.Band{{At: 0.43, Width: 0.038}, {At: 0.34, Width: 0.038}, {At: 0.14, Width: 0.0475}}
+	out := svg.Profile("barrel", e.Cask, 0.027, 0.03, hoops, 0.3)
+	wellFormed(t, out)
+	for _, want := range []string{"barrel", "#d9a441", "#a0703c", "#555555", "829 mm inside, 580 mm bilge"} {
+		if !strings.Contains(out, want) {
+			t.Fatalf("lacks %q", want)
+		}
+	}
+	// two stave sides, two heads, a spirit fill and twelve hoop sides
+	if n := strings.Count(out, "<polygon"); n != 15 {
+		t.Fatalf("%d polygons", n)
+	}
+	dry := svg.Profile("empty", e.Cask, 0.027, 0.03, nil, -1)
+	wellFormed(t, dry)
+	if strings.Contains(dry, "#d9a441") {
+		t.Fatal("an empty cask shows no spirit")
 	}
 }

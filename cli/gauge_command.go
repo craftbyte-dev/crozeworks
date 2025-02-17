@@ -10,7 +10,7 @@ import (
 func init() {
 	register("gauge", command{
 		summary: "a cask's volume by each gauging variety, its mean diameter and surface",
-		usage:   "crozeworks gauge (--cask NAME | --length L --bilge D --head d [--outside ...]) [--shape S] [--json]",
+		usage:   "crozeworks gauge (--cask NAME | --length L --bilge D --head d [--outside ...]) [--shape S] [--json] [--svg FILE]",
 		run:     runGauge,
 	})
 	examples["gauge"] = "crozeworks gauge --length 830mm --bilge 580mm --head 500mm"
@@ -21,6 +21,7 @@ func runGauge(e env, args []string) error {
 	spec := caskFlags(fs)
 	override := unitsFlag(fs)
 	asJSON := fs.Bool("json", false, "write the result as JSON, in litres and millimetres")
+	svgPath := fs.String("svg", "", "also draw the cask in section into this SVG file")
 	if err := noFiles(fs, args); err != nil {
 		return err
 	}
@@ -31,6 +32,11 @@ func runGauge(e env, args []string) error {
 	c, err := spec.resolve()
 	if err != nil {
 		return err
+	}
+	if *svgPath != "" {
+		if err := drawCask(spec, c, -1, *svgPath); err != nil {
+			return err
+		}
 	}
 	if *asJSON {
 		by := map[string]float64{}

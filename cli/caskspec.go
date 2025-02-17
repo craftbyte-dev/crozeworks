@@ -7,6 +7,8 @@ import (
 	"strings"
 
 	"github.com/craftbyte-dev/crozeworks/cask"
+	"github.com/craftbyte-dev/crozeworks/hoop"
+	"github.com/craftbyte-dev/crozeworks/svg"
 	"github.com/craftbyte-dev/crozeworks/units"
 )
 
@@ -150,4 +152,23 @@ func parseList(text string, kind units.Kind) ([]float64, error) {
 		out = append(out, v)
 	}
 	return out, nil
+}
+
+// drawCask draws a cask in section with its usual hoops, filled to a wet dip unless the
+// level is negative.
+func drawCask(s caskSpec, c cask.Cask, level float64, path string) error {
+	thick, err := s.thickness()
+	if err != nil {
+		return err
+	}
+	const ends = 0.03
+	var bands []svg.Band
+	for _, h := range hoop.Standard(c, ends, 0.038, 0.0018) {
+		bands = append(bands, svg.Band{At: h.At, Width: h.Width})
+	}
+	title := c.Name
+	if level >= 0 {
+		title = fmt.Sprintf("%s with a wet dip of %.0f mm", c.Name, level*1000)
+	}
+	return writeFile(path, svg.Profile(title, c, thick, ends, bands, level))
 }

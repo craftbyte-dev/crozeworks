@@ -12,7 +12,7 @@ func init() {
 	register("dip", command{
 		summary: "what is in a part filled cask from a wet or dry dip, and the alcohol in it",
 		usage: "crozeworks dip CASK (--wet W | --dry D) [--position side|head] " +
-			"[--strength S | --apparent A --temperature T] [--json]",
+			"[--strength S | --apparent A --temperature T] [--json] [--svg FILE]",
 		run: runDip,
 	})
 	examples["dip"] = "crozeworks dip --cask hogshead --wet 410mm --apparent 62.4% --temperature 14C"
@@ -29,6 +29,7 @@ func runDip(e env, args []string) error {
 	appText := fs.String("apparent", "", "the alcoholometer reading, with --temperature")
 	tempText := fs.String("temperature", "", "the spirit's temperature when read")
 	asJSON := fs.Bool("json", false, "write the result as JSON, in litres")
+	svgPath := fs.String("svg", "", "also draw the cask and its contents into this SVG file")
 	if err := noFiles(fs, args); err != nil {
 		return err
 	}
@@ -69,6 +70,14 @@ func runDip(e env, args []string) error {
 	abv, offset, err := readStrength(*strText, *appText, *tempText)
 	if err != nil {
 		return err
+	}
+	if *svgPath != "" {
+		if pos == gauge.OnHead {
+			return usagef("--svg draws a cask lying bung up; it has no drawing of one on its head")
+		}
+		if err := drawCask(spec, c, wet, *svgPath); err != nil {
+			return err
+		}
 	}
 	if *asJSON {
 		doc := map[string]any{"cask": c.Name, "position": pos.String(), "wet_mm": round(wet*1000, 1),
