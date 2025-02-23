@@ -72,12 +72,14 @@ func (r Rates) Loss(m strength.Mix, surface float64, air climate.Air) (ethanol, 
 type Cask struct {
 	Volume  float64 // litres it holds
 	Surface float64 // m2 of oak the spirit wets
+	Soak    float64 // litres of spirit its dry oak will take up, for a new cask
 }
 
 // State is a cask's spirit on a day.
 type State struct {
-	Day float64
-	Mix strength.Mix
+	Day    float64
+	Mix    strength.Mix
+	Soaked float64 // litres taken up into the wood so far
 }
 
 // Volume is the spirit's volume at 20 C, litres.
@@ -111,8 +113,15 @@ func Evaporate(c Cask, fill strength.Mix, air Air, r Rates, days, interval int) 
 	for d := 1; d <= days; d++ {
 		e, w := r.Loss(m, c.Surface, air(float64(d)))
 		m = strength.Mix{Ethanol: m.Ethanol - e, Water: m.Water - w}
+		if c.Soak > 0 {
+			// the wood drinks the spirit whole, at its own strength
+			drink := soaked(c.Soak, float64(d)) - soaked(c.Soak, float64(d-1))
+			if v := m.Volume(strength.Reference); v > 0 {
+				m = m.Scale(math.Max(0, 1-drink/v))
+			}
+		}
 		if d%interval == 0 || d == days {
-			out = append(out, State{Day: float64(d), Mix: m})
+			out = append(out, State{Day: float64(d), Mix: m, Soaked: soaked(c.Soak, float64(d))})
 		}
 	}
 	return out, nil
