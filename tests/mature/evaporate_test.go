@@ -103,10 +103,11 @@ func TestEvaporateReportsAtIntervals(t *testing.T) {
 func TestEvaporateRefusesNonsense(t *testing.T) {
 	fill := strength.FromStrength(100, 0.6)
 	cases := []struct {
-		c              mature.Cask
-		fill           strength.Mix
-		days, interval int
-		want           string
+		c        mature.Cask
+		fill     strength.Mix
+		days     int
+		interval float64
+		want     string
 	}{
 		{mature.Cask{Volume: 100}, fill, 10, 1, "needs a volume and a surface"},
 		{barrel, fill, -1, 1, "whole days"},

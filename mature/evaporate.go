@@ -97,12 +97,13 @@ func Steady(temp, humidity float64) Air {
 }
 
 // Evaporate follows a cask filled with a mix for some days, a day at a time, and returns
-// its state every interval of days, starting with the fill.
-func Evaporate(c Cask, fill strength.Mix, air Air, r Rates, days, interval int) ([]State, error) {
+// its state at the fill, on the first day past each interval of days, and on the last day.
+// An interval may be fractional, such as a year of 365.25 days.
+func Evaporate(c Cask, fill strength.Mix, air Air, r Rates, days int, interval float64) ([]State, error) {
 	if !(c.Surface > 0) || !(c.Volume > 0) {
 		return nil, fmt.Errorf("a cask needs a volume and a surface")
 	}
-	if days < 0 || interval < 1 {
+	if days < 0 || !(interval >= 1) {
 		return nil, fmt.Errorf("follow a cask for whole days, reporting at least every day")
 	}
 	if fill.Volume(strength.Reference) > c.Volume*1.0001 {
@@ -120,7 +121,8 @@ func Evaporate(c Cask, fill strength.Mix, air Air, r Rates, days, interval int) 
 				m = m.Scale(math.Max(0, 1-drink/v))
 			}
 		}
-		if d%interval == 0 || d == days {
+		crossed := math.Floor(float64(d)/interval) > math.Floor(float64(d-1)/interval)
+		if crossed || d == days {
 			out = append(out, State{Day: float64(d), Mix: m, Soaked: soaked(c.Soak, float64(d))})
 		}
 	}
