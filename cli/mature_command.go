@@ -7,6 +7,7 @@ import (
 	"github.com/craftbyte-dev/crozeworks/cask"
 	"github.com/craftbyte-dev/crozeworks/mature"
 	"github.com/craftbyte-dev/crozeworks/strength"
+	"github.com/craftbyte-dev/crozeworks/svg"
 	"github.com/craftbyte-dev/crozeworks/units"
 	"github.com/craftbyte-dev/crozeworks/wood"
 )
@@ -19,7 +20,7 @@ func init() {
 	register("mature", command{
 		summary: "what the oak gives a cask's spirit year by year, with the angels' share",
 		usage: "crozeworks mature CASK --strength S [--oak O] [--finish F] [--fill-number N] [--seasons P] " +
-			"[--climate C --store S --floor F --month M] [--years Y] [--json]",
+			"[--climate C --store S --floor F --month M] [--years Y] [--json] [--svg FILE]",
 		run: runMature,
 	})
 	examples["mature"] = "crozeworks mature --cask hogshead --strength 63.5% --fill-number 2 --seasons bourbon --years 12"
@@ -87,6 +88,7 @@ func runMature(e env, args []string) error {
 	strText := fs.String("strength", "", "the strength filled at")
 	years := fs.Float64("years", 12, "how many years to follow the cask")
 	asJSON := fs.Bool("json", false, "write the years as JSON")
+	svgPath := fs.String("svg", "", "also draw the years into this SVG file")
 	if err := noFiles(fs, args); err != nil {
 		return err
 	}
@@ -129,6 +131,35 @@ func runMature(e env, args []string) error {
 	drawn, err := mature.Draw(w, p.Air(), abv, days, 365.25)
 	if err != nil {
 		return err
+	}
+	if *svgPath != "" {
+		yrs := make([]float64, len(drawn))
+		idx := map[string][]float64{}
+		names := []string{"colour", "vanilla", "coconut", "tannin", "sweet", "contents"}
+		var vol, abvs []float64
+		for i, x := range drawn {
+			yrs[i] = x.Day / 365.25
+			for j, v := range []float64{x.Colour, x.Vanillin, x.Lactone, x.Tannin, x.Sweet, x.Contents} {
+				idx[names[j]] = append(idx[names[j]], v)
+			}
+			vol = append(vol, units.In(states[i].Volume(), units.Volume, sys.Volume))
+			abvs = append(abvs, states[i].Strength()*100)
+		}
+		var series []svg.Series
+		for _, n := range names {
+			if n == "contents" && w.Fill == 1 {
+				continue
+			}
+			series = append(series, svg.Series{Name: n, X: yrs, Y: idx[n]})
+		}
+		doc := svg.Panels(fmt.Sprintf("%s of %s oak, %s", c.Name, w.Species.Name, w.Finish), "years", []svg.Panel{
+			{YLabel: "what the oak has given", Series: series},
+			{YLabel: "volume, " + sys.Volume, Series: []svg.Series{{Name: "volume", X: yrs, Y: vol}}},
+			{YLabel: "strength, %", Series: []svg.Series{{Name: "strength", X: yrs, Y: abvs}}},
+		})
+		if err := writeFile(*svgPath, doc); err != nil {
+			return err
+		}
 	}
 	if *asJSON {
 		rows := make([]map[string]float64, len(drawn))

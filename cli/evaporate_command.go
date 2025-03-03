@@ -5,6 +5,7 @@ import (
 
 	"github.com/craftbyte-dev/crozeworks/mature"
 	"github.com/craftbyte-dev/crozeworks/strength"
+	"github.com/craftbyte-dev/crozeworks/svg"
 	"github.com/craftbyte-dev/crozeworks/units"
 )
 
@@ -12,7 +13,7 @@ func init() {
 	register("evaporate", command{
 		summary: "the angels' share: a cask's volume and strength year by year where it lies",
 		usage: "crozeworks evaporate CASK --strength S [--fill V] [--fill-number N] [--climate C] " +
-			"[--store S] [--floor F] [--month M] [--years Y] [--monthly] [--json]",
+			"[--store S] [--floor F] [--month M] [--years Y] [--monthly] [--json] [--svg FILE]",
 		run: runEvaporate,
 	})
 	examples["evaporate"] = "crozeworks evaporate --cask barrel --strength 62.5% --climate kentucky --store rickhouse --floor 6 --years 6"
@@ -29,6 +30,7 @@ func runEvaporate(e env, args []string) error {
 	years := fs.Float64("years", 10, "how many years to follow the cask")
 	monthly := fs.Bool("monthly", false, "a line a month rather than a year")
 	asJSON := fs.Bool("json", false, "write the years as JSON, in litres")
+	svgPath := fs.String("svg", "", "also draw the volume and strength into this SVG file")
 	if err := noFiles(fs, args); err != nil {
 		return err
 	}
@@ -78,6 +80,22 @@ func runEvaporate(e env, args []string) error {
 		return err
 	}
 	first := states[0]
+	if *svgPath != "" {
+		var yrs, vol, abvs []float64
+		for _, s := range states {
+			yrs = append(yrs, s.Day/365.25)
+			vol = append(vol, units.In(s.Volume(), units.Volume, sys.Volume))
+			abvs = append(abvs, s.Strength()*100)
+		}
+		doc := svg.Panels(fmt.Sprintf("%s on floor %d of a %s store, %s", c.Name, p.Floor, p.Store.Name, p.Year.Name),
+			"years", []svg.Panel{
+				{YLabel: "volume, " + sys.Volume, Series: []svg.Series{{Name: "volume", X: yrs, Y: vol}}},
+				{YLabel: "strength, %", Series: []svg.Series{{Name: "strength", X: yrs, Y: abvs}}},
+			})
+		if err := writeFile(*svgPath, doc); err != nil {
+			return err
+		}
+	}
 	if *asJSON {
 		rows := make([]map[string]float64, len(states))
 		for i, s := range states {

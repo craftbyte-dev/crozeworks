@@ -177,11 +177,12 @@ func (c *Chart) X(v float64) float64 { return c.Left + (v-c.X0)/(c.X1-c.X0)*c.Wi
 // Y maps a data value to a pixel up the chart.
 func (c *Chart) Y(v float64) float64 { return c.Top + c.High - (v-c.Y0)/(c.Y1-c.Y0)*c.High }
 
-// Series draws a line through data points.
+// Series draws a line through data points, as many as have both an x and a y.
 func (c *Chart) Series(xs, ys []float64, s Style) {
-	px := make([]float64, len(xs))
-	py := make([]float64, len(ys))
-	for i := range xs {
+	n := min(len(xs), len(ys))
+	px := make([]float64, n)
+	py := make([]float64, n)
+	for i := 0; i < n; i++ {
 		px[i], py[i] = c.X(xs[i]), c.Y(ys[i])
 	}
 	c.Doc.Poly(px, py, false, s)

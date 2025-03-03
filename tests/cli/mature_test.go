@@ -2,6 +2,8 @@ package cli_test
 
 import (
 	"encoding/json"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -84,6 +86,37 @@ func TestMatureMistakes(t *testing.T) {
 	} {
 		if r := run(args...); r.code != cli.Failed {
 			t.Fatalf("%v: got %d %q", args, r.code, r.err)
+		}
+	}
+}
+
+func TestMatureAndEvaporateDraw(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "m.svg")
+	r := run("mature", "--cask", "barrel", "--strength", "62.5%", "--years", "4", "--svg", path)
+	code(t, r, cli.OK)
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"barrel of american white oak, char 3", "vanilla", "strength, %", "volume, l"} {
+		if !strings.Contains(string(raw), want) {
+			t.Fatalf("lacks %q", want)
+		}
+	}
+	if strings.Contains(string(raw), ">contents<") {
+		t.Fatal("a first fill has no contents line")
+	}
+	r = run("evaporate", "--cask", "barrel", "--strength", "62.5%", "--years", "4", "--svg", path, "--units", "us")
+	code(t, r, cli.OK)
+	raw, _ = os.ReadFile(path)
+	if !strings.Contains(string(raw), "volume, us gal") {
+		t.Fatal("evaporate drawing")
+	}
+	for _, cmd := range []string{"mature", "evaporate"} {
+		r = run(cmd, "--cask", "barrel", "--strength", "62.5%", "--years", "1", "--svg", filepath.Join(dir, "no", "x.svg"))
+		if r.code != cli.Failed {
+			t.Fatalf("%s: got %d %q", cmd, r.code, r.err)
 		}
 	}
 }

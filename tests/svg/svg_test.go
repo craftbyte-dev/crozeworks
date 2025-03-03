@@ -128,3 +128,31 @@ func TestProfile(t *testing.T) {
 		t.Fatal("an empty cask shows no spirit")
 	}
 }
+
+func TestPanels(t *testing.T) {
+	years := []float64{0, 1, 2, 3}
+	out := svg.Panels("a cask over three years", "years", []svg.Panel{
+		{YLabel: "litres", Series: []svg.Series{{Name: "volume", X: years, Y: []float64{200, 196, 192, 188}}}},
+		{YLabel: "index", Series: []svg.Series{
+			{Name: "colour", X: years, Y: []float64{0, 40, 70, 90}},
+			{Name: "tannin", Colour: "#123456", X: years, Y: []float64{0, 20, 30, 35}},
+		}},
+	})
+	wellFormed(t, out)
+	for _, want := range []string{"a cask over three years", "litres", "index", "volume", "colour", "tannin",
+		"#123456", svg.Palette[0], "years"} {
+		if !strings.Contains(out, want) {
+			t.Fatalf("lacks %q", want)
+		}
+	}
+	if n := strings.Count(out, "<polyline"); n != 3 {
+		t.Fatalf("%d lines", n)
+	}
+	empty := svg.Panels("nothing", "x", nil)
+	wellFormed(t, empty)
+	if !strings.Contains(empty, "nothing to draw") {
+		t.Fatal("empty")
+	}
+	flat := svg.Panels("flat", "x", []svg.Panel{{YLabel: "y", Series: []svg.Series{{Name: "a", X: []float64{1}}}}})
+	wellFormed(t, flat)
+}
