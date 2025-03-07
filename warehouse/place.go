@@ -1,0 +1,123 @@
+package warehouse
+
+import (
+	"errors"
+	"fmt"
+	"strings"
+	"time"
+
+	"github.com/craftbyte-dev/crozeworks/gauge"
+	"github.com/craftbyte-dev/crozeworks/mature"
+	"github.com/craftbyte-dev/crozeworks/strength"
+	"github.com/craftbyte-dev/crozeworks/units"
+)
+
+// Position is where a cask lies: a floor, a rick (a row of racks or a run of dunnage),
+// the tier up from the floor and the place along the tier. A cask with no rick has not
+// been given a place.
+type Position struct {
+	Floor    int
+	Rick     string
+	Tier     int
+	Position int
+}
+
+// Placed is whether the cask has been given a place.
+func (p Position) Placed() bool { return p.Rick != "" }
+
+func (p Position) String() string {
+	if !p.Placed() {
+		return "no place"
+	}
+	return fmt.Sprintf("floor %d rick %s tier %d place %d", p.Floor, p.Rick, p.Tier, p.Position)
+}
+
+type rawAt struct {
+	Floor    int    `json:"floor"`
+	Rick     string `json:"rick"`
+	Tier     int    `json:"tier"`
+	Position int    `json:"position"`
+}
+
+func (r rawAt) convert() (Position, error) {
+	p := Position{Floor: r.Floor, Rick: strings.TrimSpace(r.Rick), Tier: r.Tier, Position: r.Position}
+	switch {
+	case p.Rick == "":
+		return p, errors.New("its place needs a rick")
+	case p.Floor < 0:
+		return p, errors.New("its floor cannot be below the ground floor, 0")
+	case p.Tier < 1 || p.Tier > 12:
+		return p, fmt.Errorf("tier %d: tiers count up from 1 to at most 12", p.Tier)
+	case p.Position < 1:
+		return p, fmt.Errorf("place %d: places along a tier count from 1", p.Position)
+	}
+	return p, nil
+}
+
+// Gauge is a cask's contents measured on a day.
+type Gauge struct {
+	Date     time.Time
+	Volume   float64 // litres
+	Strength float64 // by volume at 20 C; 0 when not taken
+}
+
+type rawGauge struct {
+	Date     string `json:"date"`
+	Volume   string `json:"volume"`
+	Wet      string `json:"wet"`
+	Strength string `json:"strength"`
+}
+
+func (r rawGauge) convert(c Cask) (Gauge, error) {
+	var g Gauge
+	var err error
+	if g.Date, err = time.Parse(DateLayout, r.Date); err != nil {
+		return g, fmt.Errorf("date %q is not a date written 2014-03-12", r.Date)
+	}
+	if !g.Date.After(c.Filled) {
+		return g, fmt.Errorf("taken on %s, before the cask was filled", r.Date)
+	}
+	switch {
+	case r.Volume != "" && r.Wet != "":
+		return g, errors.New("give a volume or a wet dip, not both")
+	case r.Volume != "":
+		if g.Volume, err = units.Parse(r.Volume, units.Volume); err != nil {
+			return g, err
+		}
+		if g.Volume < 0 || g.Volume > c.Type.Volume()*1.001 {
+			return g, fmt.Errorf("%.1f litres does not fit a %s", g.Volume, c.Type.Name)
+		}
+	case r.Wet != "":
+		wet, err := units.Parse(r.Wet, units.Length)
+		if err != nil {
+			return g, err
+		}
+		if g.Volume, err = gauge.Lying(c.Type.Cask, wet); err != nil {
+			return g, err
+		}
+	default:
+		return g, errors.New("needs a volume or a wet dip")
+	}
+	if r.Strength != "" {
+		if g.Strength, err = strength.Parse(r.Strength); err != nil {
+			return g, err
+		}
+	}
+	return g, nil
+}
+
+// Place is where the cask lies, for the maturation model: the warehouse's climate and
+// kind, the cask's floor, and the day of the year it was filled.
+func (f File) Place(c Cask) mature.Place {
+	return mature.Place{Year: f.Climate, Store: f.Store, Floor: c.At.Floor, Start: float64(c.Filled.YearDay() - 1)}
+}
+
+// Latest is the cask's last gauge on or before a date, and whether there is one.
+func (c Cask) Latest(on time.Time) (Gauge, bool) {
+	for i := len(c.Gauges) - 1; i >= 0; i-- {
+		if !c.Gauges[i].Date.After(on) {
+			return c.Gauges[i], true
+		}
+	}
+	return Gauge{}, false
+}

@@ -48,6 +48,8 @@ type Cask struct {
 	Fill     int
 	Seasons  string
 	Spirit   string
+	At       Position
+	Gauges   []Gauge
 }
 
 type rawFile struct {
@@ -60,16 +62,18 @@ type rawFile struct {
 }
 
 type rawCask struct {
-	ID       string `json:"id"`
-	Type     string `json:"type"`
-	Filled   string `json:"filled"`
-	Strength string `json:"strength"`
-	Volume   string `json:"volume"`
-	Oak      string `json:"oak"`
-	Finish   string `json:"finish"`
-	Fill     int    `json:"fill"`
-	Seasons  string `json:"seasons"`
-	Spirit   string `json:"spirit"`
+	ID       string     `json:"id"`
+	Type     string     `json:"type"`
+	Filled   string     `json:"filled"`
+	Strength string     `json:"strength"`
+	Volume   string     `json:"volume"`
+	Oak      string     `json:"oak"`
+	Finish   string     `json:"finish"`
+	Fill     int        `json:"fill"`
+	Seasons  string     `json:"seasons"`
+	Spirit   string     `json:"spirit"`
+	At       *rawAt     `json:"at"`
+	Gauges   []rawGauge `json:"gauges"`
 }
 
 // Load reads a warehouse file from a path.
@@ -147,6 +151,7 @@ func (raw rawFile) convert() (File, error) {
 		return f, fmt.Errorf("a warehouse of %d floors: give 1 to 12", f.Floors)
 	}
 	seen := map[string]bool{}
+	places := map[Position]string{}
 	for i, rc := range raw.Casks {
 		c, err := rc.convert()
 		if err != nil {
@@ -160,6 +165,16 @@ func (raw rawFile) convert() (File, error) {
 			return f, fmt.Errorf("cask %s is listed twice", c.ID)
 		}
 		seen[c.ID] = true
+		if c.At.Placed() {
+			if c.At.Floor >= f.Floors {
+				return f, fmt.Errorf("cask %s is on floor %d of a warehouse of %d floors (the ground is 0)",
+					c.ID, c.At.Floor, f.Floors)
+			}
+			if other, ok := places[c.At]; ok {
+				return f, fmt.Errorf("casks %s and %s are both at %s", other, c.ID, c.At)
+			}
+			places[c.At] = c.ID
+		}
 		f.Casks = append(f.Casks, c)
 	}
 	return f, nil
@@ -227,6 +242,21 @@ func (rc rawCask) convert() (Cask, error) {
 		return c, fmt.Errorf("a first fill cannot have held %s before", c.Seasons)
 	}
 	c.Spirit = strings.TrimSpace(rc.Spirit)
+	if rc.At != nil {
+		if c.At, err = rc.At.convert(); err != nil {
+			return c, err
+		}
+	}
+	for i, rg := range rc.Gauges {
+		g, err := rg.convert(c)
+		if err != nil {
+			return c, fmt.Errorf("gauge %d: %w", i+1, err)
+		}
+		if n := len(c.Gauges); n > 0 && !g.Date.After(c.Gauges[n-1].Date) {
+			return c, fmt.Errorf("gauge %d on %s is not after the one before it", i+1, g.Date.Format(DateLayout))
+		}
+		c.Gauges = append(c.Gauges, g)
+	}
 	return c, nil
 }
 
