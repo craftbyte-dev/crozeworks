@@ -35,6 +35,14 @@ func (b Basis) String() string {
 	return "litre of pure alcohol"
 }
 
+// Plural names a quantity of the basis.
+func (b Basis) Plural() string {
+	if b == ProofGallon {
+		return "proof gallons"
+	}
+	return "litres of pure alcohol"
+}
+
 // BasisNamed reads a basis: lpa or pg.
 func BasisNamed(name string) (Basis, error) {
 	switch strings.ToLower(strings.TrimSpace(name)) {

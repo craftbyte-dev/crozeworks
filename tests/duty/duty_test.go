@@ -29,7 +29,8 @@ func TestBasis(t *testing.T) {
 	}
 	near(t, duty.LPA.Amount(200, 0.6), 120, 1e-9, "lpa")
 	near(t, duty.ProofGallon.Amount(53*units.USGallon, 0.625), 66.25, 1e-9, "pg")
-	if duty.LPA.String() != "litre of pure alcohol" || duty.ProofGallon.String() != "proof gallon" {
+	if duty.LPA.String() != "litre of pure alcohol" || duty.ProofGallon.String() != "proof gallon" ||
+		duty.LPA.Plural() != "litres of pure alcohol" || duty.ProofGallon.Plural() != "proof gallons" {
 		t.Fatal("names")
 	}
 }
