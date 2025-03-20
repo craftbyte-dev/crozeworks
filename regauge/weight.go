@@ -58,9 +58,9 @@ func Soaked(litres, abv float64) float64 {
 	return litres / 1000 * strength.Density(abv, strength.Reference)
 }
 
-// Check compares a weighing with a dip of the same cask, litres: how far the dip is out.
-// A dip reading high by a few litres on a new cask is usually spirit soaked into the oak
-// that the weighing, taken against a dry tare, counts as contents.
+// Check compares a weighing with a dip of the same cask, litres: the dip less the weighing.
+// On a new cask the dip usually comes out a few litres lower: the weighing, taken against
+// the dry tare, counts the spirit soaked into the oak as contents.
 func Check(w Weighing, dipped float64) (float64, error) {
 	r, err := Weigh(w)
 	if err != nil {
