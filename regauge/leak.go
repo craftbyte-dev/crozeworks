@@ -108,7 +108,7 @@ func Spans(f warehouse.File, c warehouse.Cask, on time.Time, staveT float64) ([]
 	return out, nil
 }
 
-// Judge rates a cask by its worst span.
+// JudgeCask rates a cask by its worst span: a leak over a suspect gauging over sound.
 func (l Limits) JudgeCask(spans []Span) (Verdict, Span) {
 	worst, at := Sound, Span{}
 	for _, s := range spans {
