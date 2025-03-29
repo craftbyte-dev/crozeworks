@@ -58,18 +58,24 @@ func (r Row) Oldest(s System, share float64) float64 {
 	return 0
 }
 
-// Settled is the first saca from which the wine drawn stays within a share of its steady
-// age, and whether the run got there.
+// Settled is the first saca from which the wine drawn stays within a share of the age
+// it settles to, and whether the run settled at all: its last year must have moved the
+// drawn age by under a tenth of that share. The settled age is taken from the run, so it
+// counts the losses to the air that Steady leaves out.
 func Settled(sacas []Saca, s System, within float64) (int, bool) {
-	steady := Steady(s)
+	n := len(sacas)
+	if n <= s.PerYear {
+		return 0, false
+	}
+	target := sacas[n-1].DrawAge
+	if math.Abs(target-sacas[n-1-s.PerYear].DrawAge) > within*target/10 {
+		return 0, false
+	}
 	at := 0
 	for i, sc := range sacas {
-		if math.Abs(sc.DrawAge-steady) > within*steady {
+		if math.Abs(sc.DrawAge-target) > within*target {
 			at = i + 1
 		}
-	}
-	if at >= len(sacas) {
-		return 0, false
 	}
 	return sacas[at].Number, true
 }
