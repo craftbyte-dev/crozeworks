@@ -126,3 +126,16 @@ func TestLoad(t *testing.T) {
 		t.Fatalf("got %v", err)
 	}
 }
+
+func TestFillsMayRunOverTheTypicalVolume(t *testing.T) {
+	f := parse(t, `{"name": "x", "casks": [{"id": "a", "type": "barrel", "filled": "2019-04-15",
+	  "strength": "125 proof", "volume": "53 us gal"}]}`)
+	if v := f.Casks[0].Volume; v < 200.6 || v > 200.7 {
+		t.Fatalf("53 gallons in a barrel: %v", v)
+	}
+	_, err := warehouse.Parse(strings.NewReader(`{"name": "x", "casks": [{"id": "a", "type": "barrel",
+	  "filled": "2019-04-15", "strength": "125 proof", "volume": "207 l"}]}`))
+	if err == nil || !strings.Contains(err.Error(), "does not fit") {
+		t.Fatalf("got %v", err)
+	}
+}

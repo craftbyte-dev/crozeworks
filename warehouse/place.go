@@ -84,7 +84,7 @@ func (r rawGauge) convert(c Cask) (Gauge, error) {
 		if g.Volume, err = units.Parse(r.Volume, units.Volume); err != nil {
 			return g, err
 		}
-		if g.Volume < 0 || g.Volume > c.Type.Volume()*1.001 {
+		if g.Volume < 0 || g.Volume > c.Type.Volume()*(1+Tolerance) {
 			return g, fmt.Errorf("%.1f litres does not fit a %s", g.Volume, c.Type.Name)
 		}
 	case r.Wet != "":

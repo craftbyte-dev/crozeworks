@@ -26,6 +26,11 @@ import (
 // DateLayout is how dates are written in a warehouse file.
 const DateLayout = "2006-01-02"
 
+// Tolerance is how far over a standard size's typical volume a cask may be filled or
+// gauged: no two coopers make a barrel alike, and one filled to 53 US gallons holds a
+// litre more than the catalogue's.
+const Tolerance = 0.03
+
 // File is a warehouse and its casks.
 type File struct {
 	Name    string
@@ -207,7 +212,7 @@ func (rc rawCask) convert() (Cask, error) {
 	} else if c.Volume, err = units.Positive(rc.Volume, units.Volume); err != nil {
 		return c, err
 	}
-	if c.Volume > c.Type.Volume()*1.001 {
+	if c.Volume > c.Type.Volume()*(1+Tolerance) {
 		return c, fmt.Errorf("%.1f litres does not fit a %s of %.1f", c.Volume, c.Type.Name, c.Type.Volume())
 	}
 	oak := rc.Oak

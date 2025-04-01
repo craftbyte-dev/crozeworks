@@ -106,7 +106,8 @@ func Evaporate(c Cask, fill strength.Mix, air Air, r Rates, days int, interval f
 	if days < 0 || !(interval >= 1) {
 		return nil, fmt.Errorf("follow a cask for whole days, reporting at least every day")
 	}
-	if fill.Volume(strength.Reference) > c.Volume*1.0001 {
+	// casks of a standard size run a few percent either side of its typical volume
+	if fill.Volume(strength.Reference) > c.Volume*1.03 {
 		return nil, fmt.Errorf("%.1f litres does not fit a %.1f litre cask", fill.Volume(strength.Reference), c.Volume)
 	}
 	m := fill
