@@ -15,7 +15,7 @@ func init() {
 		usage:   "crozeworks staves CASK [--count N | --widths LIST] [--stave T] [--ends E] [--narrowest W] [--json]",
 		run:     runStaves,
 	})
-	examples["staves"] = "crozeworks staves --cask barrel --widths 62,71,58,80,66,74,69,77,60,72 mm"
+	examples["staves"] = `crozeworks staves --cask barrel --widths "62,71,58,80,66,74,69,77,60,72 mm"`
 }
 
 func runStaves(e env, args []string) error {

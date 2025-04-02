@@ -88,6 +88,9 @@ func Run(argv []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	return Failed
 }
 
+// Commands lists every command's name, in order.
+func Commands() []string { return names() }
+
 func names() []string {
 	out := make([]string, 0, len(commands))
 	for n := range commands {

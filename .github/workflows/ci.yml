@@ -1,0 +1,134 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: gofmt, vet and staticcheck
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.23.5"
+          cache: false
+      - name: gofmt
+        run: |
+          out=$(gofmt -l .)
+          if [ -n "$out" ]; then echo "not formatted:"; echo "$out"; exit 1; fi
+      - name: vet
+        run: go vet ./...
+      - name: vet for windows and macos
+        run: |
+          GOOS=windows go vet ./...
+          GOOS=darwin go vet ./...
+      - name: staticcheck
+        run: go run honnef.co/go/tools/cmd/staticcheck@2024.1.1 ./...
+
+  test:
+    name: tests on ${{ matrix.os }} go ${{ matrix.go }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022, macos-latest]
+        go: ["1.23.5"]
+        include:
+          - os: ubuntu-24.04
+            go: "1.24.0"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: ${{ matrix.go }}
+          cache: false
+      - name: build
+        run: go build ./...
+      - name: test
+        run: go test -count=1 -shuffle=on ./...
+
+  coverage:
+    name: coverage
+    runs-on: ubuntu-24.04
+    needs: test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.23.5"
+          cache: false
+      - name: test with coverage across every package
+        run: go test -count=1 -race -timeout 30m -coverpkg=./... -coverprofile=coverage.out ./...
+      - name: at least 90 percent
+        run: |
+          total=$(go tool cover -func=coverage.out | awk '/^total:/ {sub("%", "", $3); print $3}')
+          echo "total coverage $total%"
+          awk -v t="$total" 'BEGIN { exit !(t >= 90) }'
+
+  examples:
+    name: examples through the command line
+    runs-on: ubuntu-24.04
+    needs: test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.23.5"
+          cache: false
+      - name: build
+        run: go build -o crozeworks ./cmd/crozeworks
+      - name: every warehouse reads and lints
+        # Hollow Fork keeps one slip on purpose: a barrel on the fourth tier of its rick
+        run: |
+          ./crozeworks lint --on 2025-03-01 examples/kilnbrae.json
+          set +e; ./crozeworks lint --on 2025-03-01 examples/hollow-fork.json; code=$?; set -e
+          test "$code" -eq 3
+      - name: casks, staves and hoops
+        run: |
+          ./crozeworks catalogue
+          ./crozeworks gauge --cask hogshead --shape spheroid
+          ./crozeworks gauge --outside --length 35in --bilge 25in --head 21.9in --stave 27mm --head-thickness 27.5mm --chime 2mm --units us
+          ./crozeworks dip --cask hogshead --wet 410mm --apparent 62.4% --temperature 14C
+          ./crozeworks dipchart --cask barrel --position head --every 10l --csv
+          ./crozeworks strength 11 o.p.
+          ./crozeworks staves --cask barrel --widths "62,71,58,80,66,74,69,77,60,72 mm"
+          ./crozeworks head --cask butt --boards 6
+          ./crozeworks hoops --cask barrel --dry 0.8
+      - name: maturing and the warehouse
+        # 0 is in order, 3 a finding; anything else is a failure
+        run: |
+          expect() {
+            want=$1; shift
+            set +e; "$@"; got=$?; set -e
+            if [ "$got" -ne "$want" ]; then echo "exit $got from $*, wanted $want"; exit 1; fi
+          }
+          expect 0 ./crozeworks evaporate --cask barrel --strength "125 proof" --climate kentucky --store rickhouse --floor 6 --years 6
+          expect 0 ./crozeworks mature --cask butt --strength 63.5% --fill-number 2 --seasons sherry --years 12
+          expect 0 ./crozeworks info --on 2025-03-01 examples/kilnbrae.json
+          expect 0 ./crozeworks list --seasons sherry --on 2025-03-01 examples/kilnbrae.json
+          expect 0 ./crozeworks duty --rate 32.79 --currency GBP --on 2025-03-01 examples/kilnbrae.json
+          expect 0 ./crozeworks duty --scheme us-federal --on 2025-03-01 examples/hollow-fork.json
+          expect 0 ./crozeworks blend --casks KB-0412,KB-0688,KB-1020 --on 2025-03-01 examples/kilnbrae.json
+          expect 0 ./crozeworks reduce --volume 639l --strength 60.7% --to 46% --bottle 70cl
+          expect 0 ./crozeworks regauge --cask hogshead --gross 286kg --apparent 61.2% --temperature 11C --wet 560mm
+          expect 3 ./crozeworks leaks --on 2025-03-01 examples/kilnbrae.json
+          expect 0 ./crozeworks leaks --on 2025-03-01 examples/hollow-fork.json
+          expect 0 ./crozeworks solera --scales 4 --butts 60 --share 1/4 --sacas 3 --years 40 --every 5
+      - name: drawings
+        run: |
+          ./crozeworks dipchart --cask hogshead --svg chart.svg
+          ./crozeworks gauge --cask puncheon --svg puncheon.svg
+          ./crozeworks dip --cask barrel --wet 400mm --svg dip.svg
+          ./crozeworks mature --cask barrel --strength 62.5% --years 4 --svg mature.svg
+          ./crozeworks evaporate --cask quarter --strength 63.5% --years 8 --svg evaporate.svg
+          for f in chart.svg puncheon.svg dip.svg mature.svg evaporate.svg; do grep -q '</svg>' "$f"; done
