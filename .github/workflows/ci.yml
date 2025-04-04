@@ -132,3 +132,7 @@ jobs:
           ./crozeworks mature --cask barrel --strength 62.5% --years 4 --svg mature.svg
           ./crozeworks evaporate --cask quarter --strength 63.5% --years 8 --svg evaporate.svg
           for f in chart.svg puncheon.svg dip.svg mature.svg evaporate.svg; do grep -q '</svg>' "$f"; done
+      - name: the report
+        run: |
+          ./crozeworks report --on 2025-03-01 --out report.md examples/kilnbrae.json
+          grep -q '^## Stock' report.md
