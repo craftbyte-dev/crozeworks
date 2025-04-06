@@ -156,3 +156,26 @@ func TestPanels(t *testing.T) {
 	flat := svg.Panels("flat", "x", []svg.Panel{{YLabel: "y", Series: []svg.Series{{Name: "a", X: []float64{1}}}}})
 	wellFormed(t, flat)
 }
+
+func TestMap(t *testing.T) {
+	floors := []svg.FloorPlan{
+		{Floor: 0, Marks: []svg.Mark{{Rick: "A", Tier: 1, Position: 1, Label: "1", Band: 0},
+			{Rick: "A", Tier: 2, Position: 1, Label: "2", Band: 1}, {Rick: "B", Tier: 1, Position: 3, Label: "3", Band: 9}}},
+		{Floor: 1},
+	}
+	bands := []svg.Key{{Name: "young", Colour: "#d9a441"}, {Name: "old", Colour: "#7a3e12"}}
+	out := svg.Map("Warehouse <3>", floors, bands)
+	wellFormed(t, out)
+	for _, want := range []string{"Warehouse &lt;3&gt;", "floor 0", "floor 1", "rick A", "rick B", "empty", "young",
+		"#7a3e12", "#999999"} {
+		if !strings.Contains(out, want) {
+			t.Fatalf("lacks %q", want)
+		}
+	}
+	if strings.Index(out, "floor 1") > strings.Index(out, "floor 0") {
+		t.Fatal("the top floor is drawn first")
+	}
+	if n := strings.Count(out, "<circle"); n != 5 {
+		t.Fatalf("three casks and two legend marks, got %d circles", n)
+	}
+}
