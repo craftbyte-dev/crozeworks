@@ -134,6 +134,11 @@ jobs:
           ./crozeworks map --colour leak --svg map.svg --on 2025-03-01 examples/kilnbrae.json
           ./crozeworks map --colour age --svg rickhouse.svg --on 2025-03-01 examples/hollow-fork.json
           for f in chart.svg puncheon.svg dip.svg mature.svg evaporate.svg map.svg rickhouse.svg; do grep -q '</svg>' "$f"; done
+      - name: a new warehouse reads and lints clean
+        run: |
+          ./crozeworks new --name "Warehouse 9" --casks 40 --type hogshead --filled 2024-05-01 --out new.json
+          ./crozeworks lint --on 2025-03-01 new.json
+          ./crozeworks info --on 2025-03-01 new.json
       - name: the report
         run: |
           ./crozeworks report --on 2025-03-01 --out report.md examples/kilnbrae.json
