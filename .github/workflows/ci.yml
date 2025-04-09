@@ -139,6 +139,8 @@ jobs:
           ./crozeworks new --name "Warehouse 9" --casks 40 --type hogshead --filled 2024-05-01 --out new.json
           ./crozeworks lint --on 2025-03-01 new.json
           ./crozeworks info --on 2025-03-01 new.json
+          ./crozeworks schema --out warehouse.schema.json
+          python3 -c "import json; json.load(open('warehouse.schema.json'))"
       - name: the report
         run: |
           ./crozeworks report --on 2025-03-01 --out report.md examples/kilnbrae.json
