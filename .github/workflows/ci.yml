@@ -102,6 +102,7 @@ jobs:
           ./crozeworks dipchart --cask barrel --position head --every 10l --csv
           ./crozeworks strength 11 o.p.
           ./crozeworks explain angels
+          ./crozeworks completion bash > crozeworks.bash && bash -n crozeworks.bash
           ./crozeworks staves --cask barrel --widths "62,71,58,80,66,74,69,77,60,72 mm"
           ./crozeworks head --cask butt --boards 6
           ./crozeworks hoops --cask barrel --dry 0.8
