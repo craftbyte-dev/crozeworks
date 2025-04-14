@@ -18,7 +18,7 @@
     {"id": "KB-0688", "type": "hogshead", "filled": "2012-05-02", "strength": "63.5%", "volume": "246 l",
      "fill": 2, "seasons": "bourbon", "spirit": "malt",
      "at": {"floor": 0, "rick": "A", "tier": 2, "position": 1},
-     "gauges": [{"date": "2017-05-04", "wet": "560 mm", "strength": "61.9%"}]},
+     "gauges": [{"date": "2017-05-04", "wet": "528 mm", "strength": "61.6%"}]},
     {"id": "KB-0689", "type": "hogshead", "filled": "2012-05-02", "strength": "63.5%", "volume": "245 l",
      "fill": 3, "seasons": "bourbon", "spirit": "malt",
      "at": {"floor": 0, "rick": "A", "tier": 2, "position": 2}},
