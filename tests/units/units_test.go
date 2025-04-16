@@ -78,6 +78,8 @@ func TestParseExplainsMistakes(t *testing.T) {
 		{"20 R", units.Temperature, "is not C, F or K"},
 		{"-300 C", units.Temperature, "below absolute zero"},
 		{"1e999 mm", units.Length, "out of range"},
+		{"1e307 l", units.Volume, "out of range for a volume"},
+		{"1e300 C", units.Temperature, "out of range for a temperature"},
 	}
 	for _, c := range cases {
 		_, err := units.Parse(c.text, c.kind)

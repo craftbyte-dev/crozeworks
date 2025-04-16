@@ -94,6 +94,10 @@ var examples = map[Kind]string{
 	Duration: "days or years", Area: "m2 or ft2", Density: "kg/m3 or g/ml",
 }
 
+// Largest is the largest quantity read in any unit's base, far beyond any cask, warehouse
+// or age, so that a value can always be written in the smallest unit without overflow.
+const Largest = 1e15
+
 var number = regexp.MustCompile(`^[-+]?(\d+(\.\d*)?|\.\d+)([eE][-+]?\d+)?`)
 
 // Parse reads a quantity such as "610 mm", "53 us gal" or "12.5 C" and returns it in the
@@ -118,6 +122,9 @@ func Parse(text string, kind Kind) (float64, error) {
 			return 0, fmt.Errorf("%q is not a temperature: %q is not C, F or K", text, unit)
 		}
 		c := (v + t[0]) * t[1]
+		if math.Abs(c) > Largest {
+			return 0, fmt.Errorf("%q is out of range for a temperature", text)
+		}
 		if c < -273.15 {
 			return 0, fmt.Errorf("%q is below absolute zero", text)
 		}
@@ -134,6 +141,9 @@ func Parse(text string, kind Kind) (float64, error) {
 	if !ok {
 		return 0, fmt.Errorf("%q is not a %v: %q is not a unit of %v (%s)",
 			text, kind, unit, kind, strings.Join(Names(kind), ", "))
+	}
+	if r := v * f; math.Abs(r) > Largest {
+		return 0, fmt.Errorf("%q is out of range for a %v", text, kind)
 	}
 	return v * f, nil
 }
