@@ -28,7 +28,9 @@ func Segment(r, y float64) float64 {
 		return math.Pi * r * r
 	}
 	d := r - y
-	return r*r*math.Acos(d/r) - d*math.Sqrt(2*r*y-y*y)
+	// for a sliver the two terms nearly cancel, and rounding can leave a hair below zero
+	a := r*r*math.Acos(d/r) - d*math.Sqrt(2*r*y-y*y)
+	return math.Max(0, math.Min(math.Pi*r*r, a))
 }
 
 // Lying is the contents of a cask lying bung up with a wet dip, litres. The dip is

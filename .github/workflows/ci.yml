@@ -89,6 +89,10 @@ jobs:
         run: go test ./tests/units -run '^$' -fuzz '^FuzzParse$' -fuzztime 30s
       - name: strengths
         run: go test ./tests/strength -run '^$' -fuzz '^FuzzParse$' -fuzztime 30s
+      - name: warehouse files
+        run: go test ./tests/warehouse -run '^$' -fuzz '^FuzzParse$' -fuzztime 45s
+      - name: dips
+        run: go test ./tests/gauge -run '^$' -fuzz '^FuzzDip$' -fuzztime 30s
 
   examples:
     name: examples through the command line

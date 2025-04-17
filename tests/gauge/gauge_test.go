@@ -110,3 +110,17 @@ func TestFromDry(t *testing.T) {
 		t.Fatal("negative dry dip accepted")
 	}
 }
+
+func TestASliverIsNeverBelowEmpty(t *testing.T) {
+	for _, y := range []float64{1e-18, 5.551115123125783e-16, 1e-12, 1e-9} {
+		if a := gauge.Segment(0.29, y); a < 0 {
+			t.Fatalf("Segment(0.29, %v) = %v", y, a)
+		}
+	}
+	c := barrel()
+	c.Shape = cask.Spindle
+	v, err := gauge.Lying(c, 5.551115123125783e-16)
+	if err != nil || v < 0 {
+		t.Fatalf("got %v %v", v, err)
+	}
+}
