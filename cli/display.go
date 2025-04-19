@@ -4,6 +4,7 @@ package cli
 // column.
 
 import (
+	"bytes"
 	"encoding/json"
 	"flag"
 	"fmt"
@@ -46,13 +47,17 @@ func round(v float64, decimals int) float64 {
 	return r
 }
 
-// table lines up rows of cells under a header.
+// table lines up rows of cells under a header. Lines are trimmed of the padding an empty
+// last cell leaves, so output pastes cleanly into a document.
 type table struct {
-	w *tabwriter.Writer
+	w   *tabwriter.Writer
+	buf bytes.Buffer
+	out io.Writer
 }
 
 func newTable(out io.Writer, header ...string) *table {
-	t := &table{w: tabwriter.NewWriter(out, 0, 0, 2, ' ', 0)}
+	t := &table{out: out}
+	t.w = tabwriter.NewWriter(&t.buf, 0, 0, 2, ' ', 0)
 	t.row(header...)
 	return t
 }
@@ -61,7 +66,16 @@ func (t *table) row(cells ...string) {
 	fmt.Fprintln(t.w, "  "+strings.Join(cells, "\t"))
 }
 
-func (t *table) flush() { t.w.Flush() }
+func (t *table) flush() {
+	t.w.Flush()
+	for _, line := range strings.SplitAfter(t.buf.String(), "\n") {
+		if line == "" {
+			continue
+		}
+		fmt.Fprint(t.out, strings.TrimRight(strings.TrimSuffix(line, "\n"), " ")+"\n")
+	}
+	t.buf.Reset()
+}
 
 // writeJSON writes a document indented, as every --json option does.
 func writeJSON(e env, doc any) error {
