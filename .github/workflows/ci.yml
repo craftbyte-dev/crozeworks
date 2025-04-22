@@ -142,6 +142,7 @@ jobs:
           expect 0 ./crozeworks duty --scheme us-federal --on 2025-03-01 examples/hollow-fork.json
           expect 0 ./crozeworks blend --casks KB-0412,KB-0688,KB-1020 --on 2025-03-01 examples/kilnbrae.json
           expect 0 ./crozeworks reduce --volume 639l --strength 60.7% --to 46% --bottle 70cl
+          expect 0 ./crozeworks bottle --age 12y --to 46% --until 2030-12-31 --on 2025-03-01 examples/kilnbrae.json
           expect 0 ./crozeworks regauge --cask hogshead --gross 286kg --apparent 61.2% --temperature 11C --wet 560mm
           expect 3 ./crozeworks leaks --on 2025-03-01 examples/kilnbrae.json
           expect 0 ./crozeworks leaks --on 2025-03-01 examples/hollow-fork.json
