@@ -147,6 +147,7 @@ jobs:
           expect 3 ./crozeworks leaks --on 2025-03-01 examples/kilnbrae.json
           expect 0 ./crozeworks leaks --on 2025-03-01 examples/hollow-fork.json
           expect 0 ./crozeworks solera --scales 4 --butts 60 --share 1/4 --sacas 3 --years 40 --every 5
+          expect 0 ./crozeworks rotate --gap 0.5 --on 2025-03-01 examples/hollow-fork.json
       - name: drawings
         run: |
           ./crozeworks dipchart --cask hogshead --svg chart.svg
