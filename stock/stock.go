@@ -6,6 +6,7 @@ package stock
 import (
 	"fmt"
 	"math"
+	"sort"
 	"time"
 
 	"github.com/craftbyte-dev/crozeworks/mature"
@@ -57,6 +58,8 @@ func Of(f warehouse.File, c warehouse.Cask, on time.Time) (Estimate, error) {
 	}
 	e.Volume, e.Strength, e.Base = s.Volume(), s.Strength(), base
 	e.BaseDate, e.Since = start, on.Sub(start).Hours()/24
+	// samples drawn since leave with the spirit; a gauge already counts those before it
+	e.Volume = math.Max(0, e.Volume-c.Drawn(start, on))
 	return e, nil
 }
 
@@ -109,4 +112,20 @@ func Sum(es []Estimate) Totals {
 		t.Alcohol += e.Alcohol()
 	}
 	return t
+}
+
+// Due lists the casks filled by a date that have gone unsampled for longer than an
+// interval of days, longest unsampled first.
+func Due(f warehouse.File, on time.Time, every float64) []warehouse.Cask {
+	var out []warehouse.Cask
+	for _, c := range f.Casks {
+		if c.Filled.After(on) {
+			continue
+		}
+		if on.Sub(c.LastSampled(on)).Hours()/24 >= every {
+			out = append(out, c)
+		}
+	}
+	sort.SliceStable(out, func(i, j int) bool { return out[i].LastSampled(on).Before(out[j].LastSampled(on)) })
+	return out
 }

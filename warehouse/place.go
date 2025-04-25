@@ -121,3 +121,54 @@ func (c Cask) Latest(on time.Time) (Gauge, bool) {
 	}
 	return Gauge{}, false
 }
+
+// Sample is spirit drawn from a cask to nose or show, which leaves the cask for good.
+type Sample struct {
+	Date   time.Time
+	Volume float64 // litres
+}
+
+type rawSample struct {
+	Date   string `json:"date"`
+	Volume string `json:"volume"`
+}
+
+func (r rawSample) convert(c Cask) (Sample, error) {
+	var s Sample
+	var err error
+	if s.Date, err = time.Parse(DateLayout, r.Date); err != nil {
+		return s, fmt.Errorf("date %q is not a date written 2014-03-12", r.Date)
+	}
+	if s.Date.Before(c.Filled) {
+		return s, fmt.Errorf("taken on %s, before the cask was filled", r.Date)
+	}
+	if s.Volume, err = units.Positive(r.Volume, units.Volume); err != nil {
+		return s, err
+	}
+	if s.Volume > 5 {
+		return s, fmt.Errorf("%.1f litres is a draw, not a sample", s.Volume)
+	}
+	return s, nil
+}
+
+// Drawn is the litres sampled from the cask after one date and up to another.
+func (c Cask) Drawn(after, upto time.Time) float64 {
+	sum := 0.0
+	for _, s := range c.Samples {
+		if s.Date.After(after) && !s.Date.After(upto) {
+			sum += s.Volume
+		}
+	}
+	return sum
+}
+
+// LastSampled is the date the cask was last sampled by a date, or its fill.
+func (c Cask) LastSampled(on time.Time) time.Time {
+	last := c.Filled
+	for _, s := range c.Samples {
+		if !s.Date.After(on) && s.Date.After(last) {
+			last = s.Date
+		}
+	}
+	return last
+}

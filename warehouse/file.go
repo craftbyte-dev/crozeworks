@@ -55,6 +55,7 @@ type Cask struct {
 	Spirit   string
 	At       Position
 	Gauges   []Gauge
+	Samples  []Sample
 }
 
 type rawFile struct {
@@ -67,18 +68,19 @@ type rawFile struct {
 }
 
 type rawCask struct {
-	ID       string     `json:"id"`
-	Type     string     `json:"type"`
-	Filled   string     `json:"filled"`
-	Strength string     `json:"strength"`
-	Volume   string     `json:"volume"`
-	Oak      string     `json:"oak"`
-	Finish   string     `json:"finish"`
-	Fill     int        `json:"fill"`
-	Seasons  string     `json:"seasons"`
-	Spirit   string     `json:"spirit"`
-	At       *rawAt     `json:"at"`
-	Gauges   []rawGauge `json:"gauges"`
+	ID       string      `json:"id"`
+	Type     string      `json:"type"`
+	Filled   string      `json:"filled"`
+	Strength string      `json:"strength"`
+	Volume   string      `json:"volume"`
+	Oak      string      `json:"oak"`
+	Finish   string      `json:"finish"`
+	Fill     int         `json:"fill"`
+	Seasons  string      `json:"seasons"`
+	Spirit   string      `json:"spirit"`
+	At       *rawAt      `json:"at"`
+	Gauges   []rawGauge  `json:"gauges"`
+	Samples  []rawSample `json:"samples"`
 }
 
 // Load reads a warehouse file from a path.
@@ -261,6 +263,16 @@ func (rc rawCask) convert() (Cask, error) {
 			return c, fmt.Errorf("gauge %d on %s is not after the one before it", i+1, g.Date.Format(DateLayout))
 		}
 		c.Gauges = append(c.Gauges, g)
+	}
+	for i, rs := range rc.Samples {
+		s, err := rs.convert(c)
+		if err != nil {
+			return c, fmt.Errorf("sample %d: %w", i+1, err)
+		}
+		if n := len(c.Samples); n > 0 && s.Date.Before(c.Samples[n-1].Date) {
+			return c, fmt.Errorf("sample %d on %s is before the one listed above it", i+1, s.Date.Format(DateLayout))
+		}
+		c.Samples = append(c.Samples, s)
 	}
 	return c, nil
 }

@@ -57,6 +57,13 @@ func Schema() map[string]any {
 			"spirit":   str("what the cask holds"),
 			"at":       at,
 			"gauges":   map[string]any{"type": "array", "items": gauge},
+			"samples": map[string]any{"type": "array", "items": map[string]any{
+				"type": "object", "additionalProperties": false, "required": []string{"date", "volume"},
+				"properties": map[string]any{
+					"date":   date,
+					"volume": quantity("the spirit drawn, with a unit", "0.2 l"),
+				},
+			}},
 		},
 	}
 	return map[string]any{
