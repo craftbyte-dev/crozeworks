@@ -15,6 +15,9 @@ type Wood struct {
 	Fill    int     // 1 for a new cask
 	Seasons string  // what it held before: bourbon, sherry, wine, port, rum, or none
 	Ratio   float64 // wetted surface for each litre, cm2/l
+	// Restored is the share of its lost activity a treatment has brought back, and Burnt
+	// the share of its previous contents a treatment has burnt away.
+	Restored, Burnt float64
 }
 
 // Extract is what the spirit has taken from the wood, as indices against what a new
@@ -84,7 +87,7 @@ func Draw(w Wood, air Air, abv float64, days int, interval float64) ([]Extract, 
 	}
 	e := w.Finish.Effect()
 	s := w.Species
-	dep := Depletion(w.Fill)
+	dep := w.Activity()
 	potential := Extract{
 		Colour: 100 * e.Colour * dep, Vanillin: 100 * s.Vanillin * e.Vanillin * dep,
 		Lactone: 100 * s.Lactone * e.Lactone * dep, Tannin: 100 * s.Tannin * e.Tannin * dep,
@@ -95,6 +98,7 @@ func Draw(w Wood, air Air, abv float64, days int, interval float64) ([]Extract, 
 	} else if w.Fill > 2 {
 		potential.Contents = 100 * seasons[w.Seasons] * Depletion(w.Fill-1)
 	}
+	potential.Contents *= 1 - w.Burnt
 	// stronger spirit takes more of what dissolves in alcohol, weaker more of what
 	// dissolves in water
 	lignin := math.Sqrt(abv / 0.635)
