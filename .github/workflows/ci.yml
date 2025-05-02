@@ -125,6 +125,9 @@ jobs:
           ./crozeworks staves --cask barrel --widths "62,71,58,80,66,74,69,77,60,72 mm"
           ./crozeworks head --cask butt --boards 6
           ./crozeworks hoops --cask barrel --dry 0.8
+          ./crozeworks oak
+          ./crozeworks oak --season --thickness 1in
+          ./crozeworks oak --log 650mm --length 4m --method rived
       - name: maturing and the warehouse
         # 0 is in order, 3 a finding; anything else is a failure
         run: |
