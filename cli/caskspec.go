@@ -3,8 +3,6 @@ package cli
 import (
 	"flag"
 	"fmt"
-	"strconv"
-	"strings"
 
 	"github.com/craftbyte-dev/crozeworks/cask"
 	"github.com/craftbyte-dev/crozeworks/hoop"
@@ -58,20 +56,9 @@ func (s caskSpec) resolve() (cask.Cask, error) {
 		}
 		c.Shape = sh
 	}
-	measures := []struct {
-		text *string
-		into *float64
-		name string
-	}{{s.length, &c.Length, "--length"}, {s.bilge, &c.Bilge, "--bilge"}, {s.head, &c.Head, "--head"}}
-	for _, m := range measures {
-		if *m.text == "" {
-			continue
-		}
-		v, err := units.Positive(*m.text, units.Length)
-		if err != nil {
-			return c, usagef("%s: %v", m.name, err)
-		}
-		*m.into = v
+	if err := readOpts(units.Length, true, true, opt{"--length", *s.length, &c.Length},
+		opt{"--bilge", *s.bilge, &c.Bilge}, opt{"--head", *s.head, &c.Head}); err != nil {
+		return c, err
 	}
 	if *s.outside {
 		if named {
@@ -79,19 +66,12 @@ func (s caskSpec) resolve() (cask.Cask, error) {
 		}
 		var o cask.Outside
 		o.Length, o.Bilge, o.Head = c.Length, c.Bilge, c.Head
-		for _, m := range []struct {
-			text *string
-			into *float64
-			name string
-		}{{s.stave, &o.Stave, "--stave"}, {s.headT, &o.HeadT, "--head-thickness"}, {s.chime, &o.Chime, "--chime"}} {
-			if *m.text == "" {
-				return c, usagef("--outside needs --stave, --head-thickness and --chime")
-			}
-			v, err := units.Parse(*m.text, units.Length)
-			if err != nil {
-				return c, usagef("%s: %v", m.name, err)
-			}
-			*m.into = v
+		if *s.stave == "" || *s.headT == "" || *s.chime == "" {
+			return c, usagef("--outside needs --stave, --head-thickness and --chime")
+		}
+		if err := readOpts(units.Length, false, false, opt{"--stave", *s.stave, &o.Stave},
+			opt{"--head-thickness", *s.headT, &o.HeadT}, opt{"--chime", *s.chime, &o.Chime}); err != nil {
+			return c, err
 		}
 		inside, err := o.Inside(c.Shape)
 		if err != nil {
@@ -128,30 +108,6 @@ func (s caskSpec) thickness() (float64, error) {
 		}
 	}
 	return DefaultStave, nil
-}
-
-// parseList reads a list of quantities split by commas, where a unit written once at the
-// end serves every bare number: "62, 70, 55 mm" or "2.5in, 60mm".
-func parseList(text string, kind units.Kind) ([]float64, error) {
-	parts := strings.Split(text, ",")
-	last := strings.TrimSpace(parts[len(parts)-1])
-	unit := strings.TrimLeft(last, "0123456789.+-eE ")
-	var out []float64
-	for i, p := range parts {
-		p = strings.TrimSpace(p)
-		if p == "" {
-			return nil, fmt.Errorf("item %d of the list is empty", i+1)
-		}
-		if _, err := strconv.ParseFloat(p, 64); err == nil && unit != "" {
-			p += " " + unit
-		}
-		v, err := units.Positive(p, kind)
-		if err != nil {
-			return nil, fmt.Errorf("item %d: %v", i+1, err)
-		}
-		out = append(out, v)
-	}
-	return out, nil
 }
 
 // drawCask draws a cask in section with its usual hoops, filled to a wet dip unless the

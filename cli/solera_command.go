@@ -2,8 +2,6 @@ package cli
 
 import (
 	"fmt"
-	"strconv"
-	"strings"
 
 	"github.com/craftbyte-dev/crozeworks/cask"
 	"github.com/craftbyte-dev/crozeworks/solera"
@@ -18,31 +16,6 @@ func init() {
 		run: runSolera,
 	})
 	examples["solera"] = "crozeworks solera --scales 4 --butts 60 --share 1/4 --sacas 3 --years 40 --every 5"
-}
-
-// fraction reads a share written as 1/3, 0.33 or 33%.
-func fraction(text string) (float64, error) {
-	t := strings.TrimSpace(text)
-	if a, b, ok := strings.Cut(t, "/"); ok {
-		n, err1 := strconv.ParseFloat(strings.TrimSpace(a), 64)
-		d, err2 := strconv.ParseFloat(strings.TrimSpace(b), 64)
-		if err1 != nil || err2 != nil || d == 0 {
-			return 0, fmt.Errorf("%q is not a fraction", text)
-		}
-		return n / d, nil
-	}
-	if p, ok := strings.CutSuffix(t, "%"); ok {
-		v, err := strconv.ParseFloat(strings.TrimSpace(p), 64)
-		if err != nil {
-			return 0, fmt.Errorf("%q is not a percentage", text)
-		}
-		return v / 100, nil
-	}
-	v, err := strconv.ParseFloat(t, 64)
-	if err != nil {
-		return 0, fmt.Errorf("%q is not a share: write 1/3, 0.33 or 33%%", text)
-	}
-	return v, nil
 }
 
 func runSolera(e env, args []string) error {

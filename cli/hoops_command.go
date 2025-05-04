@@ -46,17 +46,10 @@ func runHoops(e env, args []string) error {
 		return err
 	}
 	var ends, width, iron, overlap, drive float64
-	for _, m := range []struct {
-		text string
-		into *float64
-		name string
-	}{{*endsText, &ends, "--ends"}, {*widthText, &width, "--width"}, {*ironText, &iron, "--iron"},
-		{*overlapText, &overlap, "--overlap"}, {*driveText, &drive, "--drive"}} {
-		v, err := units.Parse(m.text, units.Length)
-		if err != nil || v < 0 {
-			return usagef("%s: give a length of zero or more", m.name)
-		}
-		*m.into = v
+	if err := readOpts(units.Length, false, false, opt{"--ends", *endsText, &ends}, opt{"--width", *widthText, &width},
+		opt{"--iron", *ironText, &iron}, opt{"--overlap", *overlapText, &overlap},
+		opt{"--drive", *driveText, &drive}); err != nil {
+		return err
 	}
 	set, err := hoop.Set(c, staveT, hoop.Standard(c, ends, width, iron), overlap)
 	if err != nil {

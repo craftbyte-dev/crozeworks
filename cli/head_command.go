@@ -49,15 +49,10 @@ func runHead(e env, args []string) error {
 			return usagef("--head-thickness: %v", err)
 		}
 	}
-	lengths := map[string]*float64{}
 	var depth, edge, bevelWidth float64
-	lengths["--croze-depth"], lengths["--edge"], lengths["--bevel-width"] = &depth, &edge, &bevelWidth
-	for name, text := range map[string]string{"--croze-depth": *depthText, "--edge": *edgeText, "--bevel-width": *bevelText} {
-		v, err := units.Parse(text, units.Length)
-		if err != nil || v < 0 {
-			return usagef("%s: give a length of zero or more", name)
-		}
-		*lengths[name] = v
+	if err := readOpts(units.Length, false, false, opt{"--croze-depth", *depthText, &depth},
+		opt{"--edge", *edgeText, &edge}, opt{"--bevel-width", *bevelText, &bevelWidth}); err != nil {
+		return err
 	}
 	p, err := head.Make(head.Croze(c.Head, depth), thick, *boards, *middle)
 	if err != nil {

@@ -19,37 +19,6 @@ func init() {
 	examples["blend"] = "crozeworks blend --casks KB-0412,KB-0688,KB-1020 --on 2025-03-01 examples/kilnbrae.json"
 }
 
-// listFlag gathers a flag given more than once.
-type listFlag []string
-
-func (l *listFlag) String() string     { return strings.Join(*l, "; ") }
-func (l *listFlag) Set(v string) error { *l = append(*l, v); return nil }
-
-// parsePart reads "name, volume, strength[, age]".
-func parsePart(text string) (blend.Part, error) {
-	fields := strings.Split(text, ",")
-	if len(fields) < 3 || len(fields) > 4 {
-		return blend.Part{}, fmt.Errorf("%q should be a name, a volume, a strength and maybe an age", text)
-	}
-	for i := range fields {
-		fields[i] = strings.TrimSpace(fields[i])
-	}
-	p := blend.Part{Name: fields[0]}
-	var err error
-	if p.Litres, err = units.Positive(fields[1], units.Volume); err != nil {
-		return p, err
-	}
-	if p.Strength, err = strength.Parse(fields[2]); err != nil {
-		return p, err
-	}
-	if len(fields) == 4 {
-		if p.Age, err = units.Parse(fields[3], units.Duration); err != nil {
-			return p, err
-		}
-	}
-	return p, nil
-}
-
 // fromCask is what a cask holds on a date as a part: its last gauge, or its fill.
 func fromCask(c warehouse.Cask, g warehouse.Gauge, gauged bool, age float64) blend.Part {
 	p := blend.Part{Name: c.ID, Litres: c.Volume, Strength: c.Strength, Age: age}

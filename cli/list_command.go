@@ -71,17 +71,9 @@ func runList(e env, args []string) error {
 		return usagef("give --csv or --json, not both")
 	}
 	cf := casksFilter{size: *size, spirit: *spirit, seasons: *seasons, floor: *floor}
-	for _, b := range []struct {
-		text string
-		into *float64
-		name string
-	}{{*olderText, &cf.older, "--older-than"}, {*youngerText, &cf.younger, "--younger-than"}} {
-		if b.text == "" {
-			continue
-		}
-		if *b.into, err = units.Positive(b.text, units.Duration); err != nil {
-			return usagef("%s: %v", b.name, err)
-		}
+	if err := readOpts(units.Duration, true, true, opt{"--older-than", *olderText, &cf.older},
+		opt{"--younger-than", *youngerText, &cf.younger}); err != nil {
+		return err
 	}
 	f, sys, err := loadWarehouse(path, *override)
 	if err != nil {

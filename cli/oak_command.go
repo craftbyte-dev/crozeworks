@@ -70,15 +70,10 @@ func runOak(e env, args []string) error {
 		return nil
 	case *logText != "":
 		var l wood.Log
-		for _, q := range []struct {
-			text string
-			into *float64
-			name string
-		}{{*logText, &l.Diameter, "--log"}, {*lengthText, &l.Length, "--length"}, {*sapText, &l.Sapwood, "--sapwood"},
-			{*coreText, &l.Core, "--core"}} {
-			if *q.into, err = units.Parse(q.text, units.Length); err != nil {
-				return usagef("%s: %v", q.name, err)
-			}
+		if err := readOpts(units.Length, false, false, opt{"--log", *logText, &l.Diameter},
+			opt{"--length", *lengthText, &l.Length}, opt{"--sapwood", *sapText, &l.Sapwood},
+			opt{"--core", *coreText, &l.Core}); err != nil {
+			return err
 		}
 		b, err := parseBlank(*blankText)
 		if err != nil {
@@ -122,18 +117,4 @@ func runOak(e env, args []string) error {
 	}
 	t.flush()
 	return nil
-}
-
-// parseBlank reads a blank written width by thickness by length, as "90x32x950 mm".
-func parseBlank(text string) (wood.Blank, error) {
-	t := strings.TrimSpace(text)
-	parts := strings.Split(t, "x")
-	if len(parts) != 3 {
-		return wood.Blank{}, fmt.Errorf("%q should be width by thickness by length, such as 90x32x950 mm", text)
-	}
-	vals, err := parseList(strings.Join(parts, ","), units.Length)
-	if err != nil {
-		return wood.Blank{}, err
-	}
-	return wood.Blank{Width: vals[0], Thickness: vals[1], Length: vals[2]}, nil
 }
