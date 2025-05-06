@@ -69,10 +69,8 @@ func carry(f warehouse.File, c warehouse.Cask, from time.Time, litres, abv float
 	if !soak {
 		m.Soak = 0
 	}
-	place := f.Place(c)
-	place.Start += from.Sub(c.Filled).Hours() / 24
 	days := int(math.Round(to.Sub(from).Hours() / 24))
-	states, err := mature.Evaporate(m, strength.FromStrength(litres, abv), place.Air(), mature.DefaultRates,
+	states, err := mature.Evaporate(m, strength.FromStrength(litres, abv), f.AirFrom(c, from), mature.DefaultRates,
 		days, math.Max(1, float64(days)))
 	if err != nil {
 		return mature.State{}, fmt.Errorf("cask %s: %w", c.ID, err)

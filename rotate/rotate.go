@@ -23,7 +23,7 @@ func Dose(f warehouse.File, c warehouse.Cask, on time.Time) float64 {
 	if days <= 0 {
 		return 0
 	}
-	air := f.Place(c).Air()
+	air := f.AirFrom(c, c.Filled)
 	sum := 0.0
 	for d := 1; d <= days; d++ {
 		sum += mature.Warmth(air(float64(d)).Temp)

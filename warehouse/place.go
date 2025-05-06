@@ -6,6 +6,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/craftbyte-dev/crozeworks/climate"
 	"github.com/craftbyte-dev/crozeworks/gauge"
 	"github.com/craftbyte-dev/crozeworks/mature"
 	"github.com/craftbyte-dev/crozeworks/strength"
@@ -171,4 +172,54 @@ func (c Cask) LastSampled(on time.Time) time.Time {
 		}
 	}
 	return last
+}
+
+// Move is a cask moved from one place to another: where it lay before the date.
+type Move struct {
+	Date time.Time
+	From Position
+}
+
+type rawMove struct {
+	Date string `json:"date"`
+	From *rawAt `json:"from"`
+}
+
+func (r rawMove) convert(c Cask) (Move, error) {
+	var m Move
+	var err error
+	if m.Date, err = time.Parse(DateLayout, r.Date); err != nil {
+		return m, fmt.Errorf("date %q is not a date written 2014-03-12", r.Date)
+	}
+	if !m.Date.After(c.Filled) {
+		return m, fmt.Errorf("moved on %s, before the cask was filled", r.Date)
+	}
+	if r.From == nil {
+		return m, errors.New("needs the place it was moved from")
+	}
+	if m.From, err = r.From.convert(); err != nil {
+		return m, err
+	}
+	return m, nil
+}
+
+// PlaceOn is where the cask lay on a date: where its first move after the date took it
+// from, or where it lies now.
+func (c Cask) PlaceOn(on time.Time) Position {
+	for _, m := range c.Moves {
+		if on.Before(m.Date) {
+			return m.From
+		}
+	}
+	return c.At
+}
+
+// AirFrom is the air around a cask on each day counted from a date, following it from
+// floor to floor as it was moved.
+func (f File) AirFrom(c Cask, from time.Time) mature.Air {
+	start := f.Place(c).Start + from.Sub(c.Filled).Hours()/24
+	return func(day float64) climate.Air {
+		on := from.Add(time.Duration(day*24) * time.Hour)
+		return f.Store.Inside(f.Climate, c.PlaceOn(on).Floor, start+day)
+	}
 }

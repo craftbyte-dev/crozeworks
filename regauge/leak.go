@@ -76,7 +76,6 @@ func (l Limits) Judge(s Span) Verdict {
 // Spans works out a cask's spans from its gauges up to a date. Where a gauge gives no
 // strength the model's strength carries on.
 func Spans(f warehouse.File, c warehouse.Cask, on time.Time, staveT float64) ([]Span, error) {
-	place := f.Place(c)
 	m := mature.From(c.Type.Cask, staveT, c.Fill)
 	from, vol, abv := c.Filled, c.Volume, c.Strength
 	var out []Span
@@ -90,9 +89,7 @@ func Spans(f warehouse.File, c warehouse.Cask, on time.Time, staveT float64) ([]
 		if i > 0 {
 			mc.Soak = 0
 		}
-		start := place
-		start.Start += from.Sub(c.Filled).Hours() / 24
-		states, err := mature.Evaporate(mc, strength.FromStrength(vol, abv), start.Air(), mature.DefaultRates,
+		states, err := mature.Evaporate(mc, strength.FromStrength(vol, abv), f.AirFrom(c, from), mature.DefaultRates,
 			days, math.Max(1, float64(days)))
 		if err != nil {
 			return nil, fmt.Errorf("cask %s: %w", c.ID, err)

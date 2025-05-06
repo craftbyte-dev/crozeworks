@@ -56,6 +56,7 @@ type Cask struct {
 	At       Position
 	Gauges   []Gauge
 	Samples  []Sample
+	Moves    []Move
 }
 
 type rawFile struct {
@@ -81,6 +82,7 @@ type rawCask struct {
 	At       *rawAt      `json:"at"`
 	Gauges   []rawGauge  `json:"gauges"`
 	Samples  []rawSample `json:"samples"`
+	Moves    []rawMove   `json:"moves"`
 }
 
 // Load reads a warehouse file from a path.
@@ -173,6 +175,12 @@ func (raw rawFile) convert() (File, error) {
 		}
 		seen[c.ID] = true
 		if c.At.Placed() {
+			for _, m := range c.Moves {
+				if m.From.Floor >= f.Floors {
+					return f, fmt.Errorf("cask %s was moved from floor %d of a warehouse of %d floors",
+						c.ID, m.From.Floor, f.Floors)
+				}
+			}
 			if c.At.Floor >= f.Floors {
 				return f, fmt.Errorf("cask %s is on floor %d of a warehouse of %d floors (the ground is 0)",
 					c.ID, c.At.Floor, f.Floors)
@@ -273,6 +281,19 @@ func (rc rawCask) convert() (Cask, error) {
 			return c, fmt.Errorf("sample %d on %s is before the one listed above it", i+1, s.Date.Format(DateLayout))
 		}
 		c.Samples = append(c.Samples, s)
+	}
+	for i, rm := range rc.Moves {
+		m, err := rm.convert(c)
+		if err != nil {
+			return c, fmt.Errorf("move %d: %w", i+1, err)
+		}
+		if n := len(c.Moves); n > 0 && !m.Date.After(c.Moves[n-1].Date) {
+			return c, fmt.Errorf("move %d on %s is not after the one before it", i+1, m.Date.Format(DateLayout))
+		}
+		c.Moves = append(c.Moves, m)
+	}
+	if len(c.Moves) > 0 && !c.At.Placed() {
+		return c, errors.New("a cask that has been moved needs the place it lies now")
 	}
 	return c, nil
 }

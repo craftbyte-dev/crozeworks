@@ -67,7 +67,7 @@ func runCask(e env, args []string) error {
 	verdict, _ := regauge.DefaultLimits.JudgeCask(spans)
 	w := mature.Wood{Species: c.Oak, Finish: c.Finish, Fill: c.Fill, Seasons: c.Seasons, Ratio: c.Type.SurfaceRatio()}
 	days := int(math.Round(c.Age(on)))
-	drawn, err := mature.Draw(w, f.Place(c).Air(), c.Strength, days, math.Max(1, float64(days)))
+	drawn, err := mature.Draw(w, f.AirFrom(c, c.Filled), c.Strength, days, math.Max(1, float64(days)))
 	if err != nil {
 		return err
 	}
