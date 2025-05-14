@@ -181,3 +181,15 @@ func parseList(text string, kind units.Kind) ([]float64, error) {
 	}
 	return out, nil
 }
+
+// splitTrim splits a list on commas and trims each item.
+func splitTrim(text string) []string {
+	parts := strings.Split(text, ",")
+	for i := range parts {
+		parts[i] = strings.TrimSpace(parts[i])
+	}
+	return parts
+}
+
+// joinCSV joins cells with commas; the cells written here never hold one.
+func joinCSV(cells []string) string { return strings.Join(cells, ",") }
