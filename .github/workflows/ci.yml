@@ -122,6 +122,8 @@ jobs:
           ./crozeworks strength 11 o.p.
           ./crozeworks explain angels
           ./crozeworks table --from 55% --to 70% --step 2.5 --temps "5,10,15,20,25 C"
+          ./crozeworks table --of density --from 40% --to 70% --step 10 --temps "10,15,20,25 C"
+          ./crozeworks table --of water --from 55% --to 70% --step 5 --down-to "40%, 43%, 46%"
           ./crozeworks completion bash > crozeworks.bash && bash -n crozeworks.bash
           ./crozeworks staves --cask barrel --widths "62,71,58,80,66,74,69,77,60,72 mm"
           ./crozeworks head --cask butt --boards 6

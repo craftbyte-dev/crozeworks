@@ -70,3 +70,45 @@ func TestTableMistakes(t *testing.T) {
 		t.Fatalf("off the tables: %d %q", r.code, r.err)
 	}
 }
+
+func TestTableOfDensity(t *testing.T) {
+	r := run("table", "--of", "density", "--from", "40%", "--to", "50%", "--step", "10", "--temps", "10,20 C")
+	code(t, r, cli.OK)
+	contains(t, r, "strength  10.0 C  20.0 C", "40.0%", "density, kg/m3")
+	lines := strings.Split(r.out, "\n")
+	f := strings.Fields(lines[1])
+	if f[1] <= f[2] {
+		t.Fatalf("spirit is denser cold: %q", lines[1])
+	}
+}
+
+func TestTableOfWater(t *testing.T) {
+	r := run("table", "--of", "water", "--from", "40%", "--to", "60%", "--step", "10", "--down-to", "40%, 46%")
+	code(t, r, cli.OK)
+	contains(t, r, "strength  to 40.0%  to 46.0%", "litres of water to add to 100 litres")
+	lines := strings.Split(r.out, "\n")
+	if f := strings.Fields(lines[1]); len(f) != 2 || f[1] != "0.00" {
+		t.Fatalf("40%% needs no water to reach 40%% and cannot reach 46%%: %q", lines[1])
+	}
+	r = run("table", "--of", "water", "--csv", "--from", "60%", "--to", "60%", "--down-to", "40%, 70%")
+	code(t, r, cli.OK)
+	if !strings.Contains(r.out, "60.00,51.") || !strings.HasSuffix(strings.TrimSpace(r.out), ",") {
+		t.Fatalf("got %q", r.out)
+	}
+	r = run("table", "--of", "density", "--json", "--from", "40%", "--to", "40%", "--temps", "20 C")
+	code(t, r, cli.OK)
+	if !strings.Contains(r.out, `"20.0 C": 948`) {
+		t.Fatalf("got %s", r.out)
+	}
+	for _, args := range [][]string{{"table", "--of", "colour"}, {"table", "--of", "water", "--down-to", "x"},
+		{"table", "--of", "density", "--temps", "x C"}} {
+		if r := run(args...); r.code != cli.Usage {
+			t.Fatalf("%v: got %d %q", args, r.code, r.err)
+		}
+	}
+	r = run("table", "--of", "water", "--json", "--from", "50%", "--to", "50%", "--down-to", "40%, 60%")
+	code(t, r, cli.OK)
+	if strings.Contains(r.out, "to 60.0%") {
+		t.Fatal("no water raises a strength")
+	}
+}
