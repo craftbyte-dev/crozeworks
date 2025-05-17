@@ -102,11 +102,9 @@ func names() []string {
 
 func overview() string {
 	var b strings.Builder
-	b.WriteString("usage: crozeworks <command> [options] [files]\n\ncommands:\n")
-	for _, n := range names() {
-		fmt.Fprintf(&b, "  %-12s %s\n", n, commands[n].summary)
-	}
-	b.WriteString("\ncrozeworks help <command> shows a command's options.\n")
+	b.WriteString("usage: crozeworks <command> [options] [files]\n\n")
+	groupedOverview(&b)
+	b.WriteString("crozeworks help <command> shows a command's options and an example.\n")
 	return b.String()
 }
 

@@ -36,7 +36,7 @@ func TestUnknownCommand(t *testing.T) {
 func TestHelp(t *testing.T) {
 	r := run("help")
 	code(t, r, cli.OK)
-	contains(t, r, "commands:", "catalogue")
+	contains(t, r, "gauging:", "catalogue")
 	r = run("help", "catalogue")
 	code(t, r, cli.OK)
 	contains(t, r, "usage: crozeworks catalogue", "example: crozeworks catalogue", "--units", "--json")
