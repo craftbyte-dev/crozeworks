@@ -46,6 +46,8 @@ const (
 	Pound     = 0.45359237
 	USGallon  = 3.785411784
 	ImpGallon = 4.54609
+	// BoardFoot is the American lumber measure, a foot square and an inch thick, litres.
+	BoardFoot = 144 * Inch * Inch * Inch * 1000
 	Year      = 365.25
 )
 
@@ -61,6 +63,7 @@ var factors = map[Kind]map[string]float64{
 		"us gal": USGallon, "usgal": USGallon, "us gallon": USGallon, "us gallons": USGallon,
 		"imp gal": ImpGallon, "impgal": ImpGallon, "uk gal": ImpGallon, "imp gallon": ImpGallon,
 		"imp gallons": ImpGallon, "uk gallons": ImpGallon,
+		"bf": BoardFoot, "board foot": BoardFoot, "board feet": BoardFoot,
 	},
 	Mass: {
 		"kg": 1, "g": 0.001, "t": 1000, "tonne": 1000, "tonnes": 1000,

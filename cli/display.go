@@ -91,3 +91,20 @@ func writeFile(path, content string) error {
 	}
 	return nil
 }
+
+// oakVolume writes a volume of oak, m3: in board feet where lumber is sold so, else litres.
+func oakVolume(sys units.System, m3 float64) string {
+	if sys.Name == "us" {
+		return units.Format(m3*1000, units.Volume, "board feet", 1)
+	}
+	return units.Format(m3*1000, units.Volume, "litres", 1)
+}
+
+// surfaceRatio writes how much oak each unit of spirit touches, in the system's units.
+func surfaceRatio(sys units.System, cm2PerLitre float64) string {
+	if sys.Name == "si" {
+		return number(cm2PerLitre, 1) + " cm2 for each litre"
+	}
+	perGallon := cm2PerLitre / (units.Inch * units.Inch * 1e4) * units.Litres(sys.Volume)
+	return number(perGallon, 1) + " sq in for each " + sys.Volume
+}

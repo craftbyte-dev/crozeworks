@@ -58,8 +58,8 @@ func runGauge(e env, args []string) error {
 	fmt.Fprintf(e.stdout, "  holds %s as %s %s\n", sys.Write(c.Volume(), units.Volume), article(c.Shape), c.Shape)
 	fmt.Fprintf(e.stdout, "  mean diameter %s, %s of the way from head to bilge\n",
 		sys.Show(c.MeanDiameter(), units.Length, sys.LengthDecimals+1), number(c.MeanFactor(), 3))
-	fmt.Fprintf(e.stdout, "  wetted surface %s, %s cm2 for each litre\n\n", sys.Show(c.Surface(), units.Area, 2),
-		number(c.SurfaceRatio(), 1))
+	fmt.Fprintf(e.stdout, "  wetted surface %s, %s\n\n", sys.Show(c.Surface(), units.Area, 2),
+		surfaceRatio(sys, c.SurfaceRatio()))
 	t := newTable(e.stdout, "if it is", "it holds", "")
 	for _, s := range cask.Shapes() {
 		v := c

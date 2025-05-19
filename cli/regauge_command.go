@@ -93,7 +93,7 @@ func runRegauge(e env, args []string) error {
 	}
 	fmt.Fprintf(e.stdout, "%s gross less %s tare is %s of spirit at %s\n", sys.Show(w.Gross, units.Mass, 1),
 		sys.Show(w.Tare, units.Mass, 1), sys.Show(r.Net, units.Mass, 1), strength.Percent(abv))
-	fmt.Fprintf(e.stdout, "  at %s kg/m3 that is %s at 20 C, %s litres of pure alcohol\n", number(r.Density, 2),
+	fmt.Fprintf(e.stdout, "  at %s that is %s at 20 C, %s litres of pure alcohol\n", sys.Show(r.Density, units.Density, 2),
 		sys.Write(r.Litres, units.Volume), number(r.Alcohol, 2))
 	if *wetText != "" {
 		diff := dipped - r.Litres

@@ -12,6 +12,12 @@ func Factor(kind Kind, unit string) (float64, bool) {
 	return f, ok
 }
 
+// Litres is the litres in one unit of volume the program names, such as "us gal".
+func Litres(unit string) float64 {
+	f, _ := Factor(Volume, unit)
+	return f
+}
+
 // In converts a base value to the named unit. It panics on a unit it does not know, since
 // the units it is called with are written in the program, not read.
 func In(v float64, kind Kind, unit string) float64 {

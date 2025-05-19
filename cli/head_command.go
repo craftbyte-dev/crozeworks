@@ -78,8 +78,8 @@ func runHead(e env, args []string) error {
 		sys.Show(head.Divider(p.Diameter), units.Length, sys.LengthDecimals+1))
 	fmt.Fprintf(e.stdout, "  bevel the rim %s degrees each side, leaving %s at the edge\n", number(bevel, 1),
 		sys.Show(edge, units.Length, sys.LengthDecimals+1))
-	fmt.Fprintf(e.stdout, "  %d dowels, two in each joint; %s litres of oak a head\n\n", len(p.Dowels),
-		number(p.Oak()*1000, 2))
+	fmt.Fprintf(e.stdout, "  %d dowels, two in each joint; %s of oak a head\n\n", len(p.Dowels),
+		oakVolume(sys, p.Oak()))
 	t := newTable(e.stdout, "board", "width", "cut to", "area")
 	for i, b := range p.Boards {
 		t.row(fmt.Sprint(i+1), sys.Show(b.Width, units.Length, sys.LengthDecimals+1),

@@ -3,7 +3,6 @@ package cli
 import (
 	"fmt"
 	"math"
-	"strings"
 
 	"github.com/craftbyte-dev/crozeworks/stave"
 	"github.com/craftbyte-dev/crozeworks/units"
@@ -85,7 +84,7 @@ func runStaves(e env, args []string) error {
 	length := stave.Length(c, thick, ends)
 	strain := stave.Strain(c, thick)
 	grade := stave.Rate(strain)
-	oak := stave.Oak(c, thick, ends)
+	oakM3 := stave.Oak(c, thick, ends)
 	if *asJSON {
 		rows := make([]map[string]any, len(plan.Staves))
 		for i, s := range plan.Staves {
@@ -94,7 +93,7 @@ func runStaves(e env, args []string) error {
 		return writeJSON(e, map[string]any{"cask": c.Name, "count": plan.Count(), "thickness_mm": round(thick*1000, 1),
 			"bevel_deg": round(stave.Bevel(plan.Count()), 3), "taper": round(stave.Taper(c, thick), 4),
 			"length_mm": round(length*1000, 0), "rise_mm": round(stave.Rise(c)*1000, 1),
-			"strain": round(strain, 5), "grade": grade.String(), "oak_m3": round(oak, 4), "staves": rows})
+			"strain": round(strain, 5), "grade": grade.String(), "oak_m3": round(oakM3, 4), "staves": rows})
 	}
 	ring, head := stave.Rings(c, thick)
 	fmt.Fprintf(e.stdout, "%s: %d staves %s thick, %s long\n", c.Name, plan.Count(),
@@ -105,7 +104,7 @@ func runStaves(e env, args []string) error {
 		number(stave.Bevel(plan.Count()), 2), plan.Count())
 	fmt.Fprintf(e.stdout, "  bent with a rise of %s, stretching the outer face %s%%: %s, %s\n",
 		sys.Show(stave.Rise(c), units.Length, sys.LengthDecimals+1), number(strain*100, 2), grade, grade.Advice())
-	fmt.Fprintf(e.stdout, "  about %s of oak in the staves\n\n", strings.TrimSpace(number(oak*1000, 1)+" litres"))
+	fmt.Fprintf(e.stdout, "  about %s of oak in the staves\n\n", oakVolume(sys, oakM3))
 	if *widthsText == "" {
 		s := plan.Staves[0]
 		fmt.Fprintf(e.stdout, "  each %s at the bilge, %s at the croze\n", sys.Show(s.Bilge, units.Length, sys.LengthDecimals+1),

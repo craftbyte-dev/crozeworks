@@ -23,7 +23,12 @@ func runStrength(e env, args []string) error {
 	tempText := fs.String("temperature", "", "the temperature the reading was taken at")
 	atText := fs.String("at", "", "also give the density at this temperature")
 	asJSON := fs.Bool("json", false, "write the result as JSON")
+	override := unitsFlag(fs)
 	words, err := manyFiles(fs, args)
+	if err != nil {
+		return err
+	}
+	sys, err := system(*override, units.Metric)
 	if err != nil {
 		return err
 	}
@@ -77,6 +82,7 @@ func runStrength(e env, args []string) error {
 	fmt.Fprintf(e.stdout, "  %s, %s\n", us, uk)
 	fmt.Fprintf(e.stdout, "  %s in the old British way\n", strength.OverProof(abv))
 	fmt.Fprintf(e.stdout, "  %s by weight\n", strength.Percent(mix.ByWeight()))
-	fmt.Fprintf(e.stdout, "  density %s kg/m3 at %s C\n", number(density, 2), number(at, 1))
+	fmt.Fprintf(e.stdout, "  density %s at %s\n", sys.Show(density, units.Density, sys.Decimals+1),
+		sys.Show(at, units.Temperature, 1))
 	return nil
 }
