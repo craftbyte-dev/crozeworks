@@ -142,6 +142,7 @@ jobs:
           expect 0 ./crozeworks evaporate --cask barrel --strength "125 proof" --climate kentucky --store rickhouse --floor 6 --years 6
           expect 0 ./crozeworks mature --cask butt --strength 63.5% --fill-number 2 --seasons sherry --years 12
           expect 0 ./crozeworks rejuvenate --cask hogshead --fill-number 4 --seasons bourbon --years 8
+          expect 0 ./crozeworks finish --cask hogshead --fill-number 2 --seasons bourbon --years 10 --into octave --months 12
           expect 0 ./crozeworks climate --log examples/kilnbrae-logger.csv --store dunnage
           expect 0 ./crozeworks climate --climate kentucky --store rickhouse
           expect 0 ./crozeworks info --on 2025-03-01 examples/kilnbrae.json
