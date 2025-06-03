@@ -145,6 +145,7 @@ jobs:
           expect 0 ./crozeworks finish --cask hogshead --fill-number 2 --seasons bourbon --years 10 --into octave --months 12
           expect 0 ./crozeworks climate --log examples/kilnbrae-logger.csv --store dunnage
           expect 0 ./crozeworks climate --climate kentucky --store rickhouse
+          expect 0 ./crozeworks sensitivity --cask barrel --temps "5,10,15,20,25,30 C" --humidity 50,60,70,80,90
           expect 0 ./crozeworks info --on 2025-03-01 examples/kilnbrae.json
           expect 0 ./crozeworks list --seasons sherry --on 2025-03-01 examples/kilnbrae.json
           expect 0 ./crozeworks cask KB-0688 --on 2025-03-01 examples/kilnbrae.json
