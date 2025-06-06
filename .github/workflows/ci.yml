@@ -156,6 +156,8 @@ jobs:
           expect 0 ./crozeworks pick --volume 600l --age 10y --band "58%, 61%" --on 2025-03-01 examples/kilnbrae.json
           expect 0 ./crozeworks reduce --volume 639l --strength 60.7% --to 46% --bottle 70cl
           expect 0 ./crozeworks bottle --age 12y --to 46% --until 2030-12-31 --on 2025-03-01 examples/kilnbrae.json
+          expect 0 ./crozeworks label --declared 46% --measured 46.2% --bottle 70cl --fills "701,699,703,700,702 ml"
+          expect 3 ./crozeworks label --declared 46% --measured 46.5%
           expect 0 ./crozeworks forecast --years 8 --on 2025-03-01 examples/kilnbrae.json
           expect 0 ./crozeworks stock --from 2024-01-01 --until 2024-12-31 examples/kilnbrae.json
           expect 0 ./crozeworks compare examples/kilnbrae-2023.json examples/kilnbrae.json
