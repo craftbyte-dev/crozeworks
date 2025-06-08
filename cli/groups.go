@@ -16,7 +16,7 @@ var groups = []struct {
 	{"maturing", []string{"climate", "evaporate", "sensitivity", "mature", "finish", "solera"}},
 	{"vatting and bottling", []string{"pick", "blend", "reduce", "bottle", "label", "duty"}},
 	{"the warehouse", []string{"info", "list", "cask", "history", "leaks", "lint", "map", "rotate", "sample",
-		"forecast", "stock", "compare", "report"}},
+		"capacity", "forecast", "stock", "compare", "report"}},
 	{"files and help", []string{"new", "schema", "explain", "completion"}},
 }
 
