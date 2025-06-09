@@ -129,35 +129,9 @@ func readError(err error) error {
 }
 
 func (raw rawFile) convert() (File, error) {
-	var f File
-	var err error
-	f.Name = strings.TrimSpace(raw.Name)
-	if f.Name == "" {
-		return f, errors.New("the warehouse needs a name")
-	}
-	if f.Units, err = units.SystemNamed(raw.Units); err != nil {
+	f, err := raw.header()
+	if err != nil {
 		return f, err
-	}
-	climateName := raw.Climate
-	if climateName == "" {
-		climateName = "speyside"
-	}
-	if f.Climate, err = climate.Named(climateName); err != nil {
-		return f, err
-	}
-	storeName := raw.Store
-	if storeName == "" {
-		storeName = "dunnage"
-	}
-	if f.Store, err = climate.StoreNamed(storeName); err != nil {
-		return f, err
-	}
-	f.Floors = raw.Floors
-	if f.Floors == 0 {
-		f.Floors = f.Store.Floors
-	}
-	if f.Floors < 1 || f.Floors > 12 {
-		return f, fmt.Errorf("a warehouse of %d floors: give 1 to 12", f.Floors)
 	}
 	seen := map[string]bool{}
 	places := map[Position]string{}
@@ -174,63 +148,126 @@ func (raw rawFile) convert() (File, error) {
 			return f, fmt.Errorf("cask %s is listed twice", c.ID)
 		}
 		seen[c.ID] = true
-		if c.At.Placed() {
-			for _, m := range c.Moves {
-				if m.From.Floor >= f.Floors {
-					return f, fmt.Errorf("cask %s was moved from floor %d of a warehouse of %d floors",
-						c.ID, m.From.Floor, f.Floors)
-				}
-			}
-			if c.At.Floor >= f.Floors {
-				return f, fmt.Errorf("cask %s is on floor %d of a warehouse of %d floors (the ground is 0)",
-					c.ID, c.At.Floor, f.Floors)
-			}
-			if other, ok := places[c.At]; ok {
-				return f, fmt.Errorf("casks %s and %s are both at %s", other, c.ID, c.At)
-			}
-			places[c.At] = c.ID
+		if err := f.fits(c, places); err != nil {
+			return f, err
 		}
 		f.Casks = append(f.Casks, c)
 	}
 	return f, nil
 }
 
+// header reads the warehouse's own fields, filling in a Speyside dunnage store of its
+// usual floors for any left out.
+func (raw rawFile) header() (File, error) {
+	var f File
+	var err error
+	f.Name = strings.TrimSpace(raw.Name)
+	if f.Name == "" {
+		return f, errors.New("the warehouse needs a name")
+	}
+	if f.Units, err = units.SystemNamed(raw.Units); err != nil {
+		return f, err
+	}
+	if f.Climate, err = climate.Named(or(raw.Climate, "speyside")); err != nil {
+		return f, err
+	}
+	if f.Store, err = climate.StoreNamed(or(raw.Store, "dunnage")); err != nil {
+		return f, err
+	}
+	f.Floors = raw.Floors
+	if f.Floors == 0 {
+		f.Floors = f.Store.Floors
+	}
+	if f.Floors < 1 || f.Floors > 12 {
+		return f, fmt.Errorf("a warehouse of %d floors: give 1 to 12", f.Floors)
+	}
+	return f, nil
+}
+
+// fits refuses a cask placed on a floor the warehouse lacks, or moved from one, or put
+// where another cask already lies, and claims its place.
+func (f File) fits(c Cask, places map[Position]string) error {
+	if !c.At.Placed() {
+		return nil
+	}
+	for _, m := range c.Moves {
+		if m.From.Floor >= f.Floors {
+			return fmt.Errorf("cask %s was moved from floor %d of a warehouse of %d floors", c.ID, m.From.Floor, f.Floors)
+		}
+	}
+	if c.At.Floor >= f.Floors {
+		return fmt.Errorf("cask %s is on floor %d of a warehouse of %d floors (the ground is 0)", c.ID, c.At.Floor, f.Floors)
+	}
+	if other, ok := places[c.At]; ok {
+		return fmt.Errorf("casks %s and %s are both at %s", other, c.ID, c.At)
+	}
+	places[c.At] = c.ID
+	return nil
+}
+
+// or is a text, or a fallback when it is empty.
+func or(text, fallback string) string {
+	if text == "" {
+		return fallback
+	}
+	return text
+}
+
 func (rc rawCask) convert() (Cask, error) {
 	var c Cask
-	var err error
 	c.ID = strings.TrimSpace(rc.ID)
 	if c.ID == "" {
 		return c, errors.New("needs an id")
 	}
+	for _, step := range []func(*Cask) error{rc.fill, rc.wood, rc.records} {
+		if err := step(&c); err != nil {
+			return c, err
+		}
+	}
+	return c, nil
+}
+
+// fill reads what went into the cask and when: its size, date, strength and volume.
+func (rc rawCask) fill(c *Cask) error {
+	var err error
 	if c.Type, err = cask.Named(rc.Type); err != nil {
-		return c, err
+		return err
 	}
 	if rc.Filled == "" {
-		return c, errors.New("needs the date it was filled")
+		return errors.New("needs the date it was filled")
 	}
 	if c.Filled, err = time.Parse(DateLayout, rc.Filled); err != nil {
-		return c, fmt.Errorf("filled %q is not a date written 2014-03-12", rc.Filled)
+		return fmt.Errorf("filled %q is not a date written 2014-03-12", rc.Filled)
 	}
 	if rc.Strength == "" {
-		return c, errors.New("needs the strength it was filled at")
+		return errors.New("needs the strength it was filled at")
 	}
 	if c.Strength, err = strength.Parse(rc.Strength); err != nil {
-		return c, err
+		return err
 	}
 	if rc.Volume == "" {
 		c.Volume = c.Type.Volume() * 0.99
 	} else if c.Volume, err = units.Positive(rc.Volume, units.Volume); err != nil {
-		return c, err
+		return err
 	}
 	if c.Volume > c.Type.Volume()*(1+Tolerance) {
-		return c, fmt.Errorf("%.1f litres does not fit a %s of %.1f", c.Volume, c.Type.Name, c.Type.Volume())
+		return fmt.Errorf("%.1f litres does not fit a %s of %.1f", c.Volume, c.Type.Name, c.Type.Volume())
 	}
+	c.Spirit = strings.TrimSpace(rc.Spirit)
+	return nil
+}
+
+// wood reads the cask's oak, its toast or char, how many times it has been filled and
+// what it held before. A size's usual oak is taken when none is given, charred if it is
+// American and toasted otherwise.
+func (rc rawCask) wood(c *Cask) error {
+	var err error
 	oak := rc.Oak
 	if oak == "" {
 		oak = c.Type.Wood
 	}
 	if c.Oak, err = wood.Named(oak); err != nil {
-		return c, err
+		return err
 	}
 	finish := rc.Finish
 	if finish == "" {
@@ -240,62 +277,23 @@ func (rc rawCask) convert() (Cask, error) {
 		}
 	}
 	if c.Finish, err = wood.ParseFinish(finish); err != nil {
-		return c, err
+		return err
 	}
 	c.Fill = rc.Fill
 	if c.Fill == 0 {
 		c.Fill = 1
 	}
 	if c.Fill < 1 || c.Fill > 9 {
-		return c, fmt.Errorf("fill %d: a cask is filled from 1 to about 5 times", c.Fill)
+		return fmt.Errorf("fill %d: a cask is filled from 1 to about 5 times", c.Fill)
 	}
 	c.Seasons = strings.ToLower(strings.TrimSpace(rc.Seasons))
 	if c.Seasons == "" {
 		c.Seasons = "none"
 	}
 	if c.Fill == 1 && c.Seasons != "none" {
-		return c, fmt.Errorf("a first fill cannot have held %s before", c.Seasons)
+		return fmt.Errorf("a first fill cannot have held %s before", c.Seasons)
 	}
-	c.Spirit = strings.TrimSpace(rc.Spirit)
-	if rc.At != nil {
-		if c.At, err = rc.At.convert(); err != nil {
-			return c, err
-		}
-	}
-	for i, rg := range rc.Gauges {
-		g, err := rg.convert(c)
-		if err != nil {
-			return c, fmt.Errorf("gauge %d: %w", i+1, err)
-		}
-		if n := len(c.Gauges); n > 0 && !g.Date.After(c.Gauges[n-1].Date) {
-			return c, fmt.Errorf("gauge %d on %s is not after the one before it", i+1, g.Date.Format(DateLayout))
-		}
-		c.Gauges = append(c.Gauges, g)
-	}
-	for i, rs := range rc.Samples {
-		s, err := rs.convert(c)
-		if err != nil {
-			return c, fmt.Errorf("sample %d: %w", i+1, err)
-		}
-		if n := len(c.Samples); n > 0 && s.Date.Before(c.Samples[n-1].Date) {
-			return c, fmt.Errorf("sample %d on %s is before the one listed above it", i+1, s.Date.Format(DateLayout))
-		}
-		c.Samples = append(c.Samples, s)
-	}
-	for i, rm := range rc.Moves {
-		m, err := rm.convert(c)
-		if err != nil {
-			return c, fmt.Errorf("move %d: %w", i+1, err)
-		}
-		if n := len(c.Moves); n > 0 && !m.Date.After(c.Moves[n-1].Date) {
-			return c, fmt.Errorf("move %d on %s is not after the one before it", i+1, m.Date.Format(DateLayout))
-		}
-		c.Moves = append(c.Moves, m)
-	}
-	if len(c.Moves) > 0 && !c.At.Placed() {
-		return c, errors.New("a cask that has been moved needs the place it lies now")
-	}
-	return c, nil
+	return nil
 }
 
 // Age is how long a cask has been filled on a date, days.
