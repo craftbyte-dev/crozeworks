@@ -131,6 +131,7 @@ jobs:
           ./crozeworks oak
           ./crozeworks oak --season --thickness 1in
           ./crozeworks oak --log 650mm --length 4m --method rived
+          ./crozeworks bill --cask hogshead --count 120 --method sawn
       - name: maturing and the warehouse
         # 0 is in order, 3 a finding; anything else is a failure
         run: |

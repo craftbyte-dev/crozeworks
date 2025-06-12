@@ -108,3 +108,12 @@ func surfaceRatio(sys units.System, cm2PerLitre float64) string {
 	perGallon := cm2PerLitre / (units.Inch * units.Inch * 1e4) * units.Litres(sys.Volume)
 	return number(perGallon, 1) + " sq in for each " + sys.Volume
 }
+
+// long writes a long run of iron or rush in metres, or feet where lengths are written in
+// inches.
+func long(sys units.System, metres float64) string {
+	if sys.Length == "in" {
+		return units.Format(metres, units.Length, "ft", 0)
+	}
+	return units.Format(metres, units.Length, "m", 0)
+}
