@@ -12,7 +12,7 @@ var groups = []struct {
 	commands []string
 }{
 	{"gauging", []string{"catalogue", "gauge", "dip", "dipchart", "regauge", "strength", "table"}},
-	{"cooperage", []string{"staves", "head", "hoops", "oak", "bill", "rejuvenate"}},
+	{"cooperage", []string{"design", "staves", "head", "hoops", "oak", "bill", "rejuvenate"}},
 	{"maturing", []string{"climate", "evaporate", "sensitivity", "mature", "finish", "solera"}},
 	{"vatting and bottling", []string{"pick", "blend", "reduce", "bottle", "label", "duty"}},
 	{"the warehouse", []string{"info", "list", "cask", "history", "leaks", "lint", "map", "rotate", "sample",

@@ -30,7 +30,7 @@ func TestEveryCommandIsInOneGroup(t *testing.T) {
 func TestOverviewIsGrouped(t *testing.T) {
 	r := run("help")
 	code(t, r, cli.OK)
-	contains(t, r, "gauging:\n  catalogue", "cooperage:\n  staves", "the warehouse:\n  info", "files and help:")
+	contains(t, r, "gauging:\n  catalogue", "cooperage:\n  design", "the warehouse:\n  info", "files and help:")
 	if strings.Contains(r.out, "other:") {
 		t.Fatal("every command has a group")
 	}
