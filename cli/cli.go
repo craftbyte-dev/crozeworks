@@ -113,6 +113,24 @@ func help(e env, rest []string) int {
 		fmt.Fprint(e.stdout, overview())
 		return OK
 	}
+	if rest[0] == "--all" || rest[0] == "all" {
+		// every command's summary, usage and example in one page, group by group
+		for _, g := range groups {
+			fmt.Fprintf(e.stdout, "# %s\n\n", g.name)
+			for _, n := range g.commands {
+				c, ok := commands[n]
+				if !ok {
+					continue
+				}
+				fmt.Fprintf(e.stdout, "%s: %s\n  usage: %s\n", n, c.summary, c.usage)
+				if ex, ok := examples[n]; ok {
+					fmt.Fprintf(e.stdout, "  example: %s\n", ex)
+				}
+				fmt.Fprintln(e.stdout)
+			}
+		}
+		return OK
+	}
 	c, ok := commands[rest[0]]
 	if !ok {
 		fmt.Fprintf(e.stderr, "crozeworks help: no command %q\n", rest[0])
