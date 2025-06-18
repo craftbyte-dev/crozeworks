@@ -140,6 +140,9 @@ func help(e env, rest []string) int {
 	if ex, ok := examples[rest[0]]; ok {
 		fmt.Fprintf(e.stdout, "example: %s\n", ex)
 	}
+	if topic, ok := seeAlso[rest[0]]; ok {
+		fmt.Fprintf(e.stdout, "see: crozeworks explain %s\n", topic)
+	}
 	if opts := optionsOf(rest[0]); len(opts) > 0 {
 		fmt.Fprintln(e.stdout, "\noptions:")
 		for _, f := range opts {

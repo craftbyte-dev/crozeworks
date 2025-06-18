@@ -24,7 +24,7 @@ func TestEveryTopicReads(t *testing.T) {
 			t.Fatalf("%s: %q", topic, text)
 		}
 	}
-	if _, err := explain.Text("weather"); err == nil || !strings.Contains(err.Error(), "angels, contraction") {
+	if _, err := explain.Text("weather"); err == nil || !strings.Contains(err.Error(), "angels, capacity, contraction") {
 		t.Fatalf("got %v", err)
 	}
 }

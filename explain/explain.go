@@ -56,6 +56,36 @@ it; the losses to the air make the rows above draw a little more and the wine yo
 	"duty": `Duty is charged on the alcohol, not the liquid: on litres of pure alcohol in Britain
 and the European Union, on proof gallons in the United States, where the first quantity a
 producer releases in a year is charged less. Spirit in bond owes its duty when it leaves.`,
+	"rotation": `A cask's maturing is counted as equivalent years at 15 C: the oak's warmth summed day by
+day on the floor it lay on, twice as fast for every ten degrees. Casks of the same year's fill
+that have drifted apart are paired, the furthest matured with the least, to swap floors.`,
+	"finishing": `A finishing cask takes a spirit after its first and gives on top of what the first
+gave: its own oak at its own rate, and most of what it held before, which comes out of the
+surface fast. What the first cask cleaned stays clean; the second cleans a share of the rest.`,
+	"stock": `A stock book takes each cask's estimate at the start and the end of a period, adds the
+casks filled and takes off the samples drawn. What is left to balance it is the loss to the air,
+and to any cask leaking besides, so a regauge that finds a cask short shows in the losses.`,
+	"labels": `A spirit's label may state its strength three tenths of a point off the truth. Fills are
+judged by the average system: a batch must hold the declared volume on average, no more than
+one bottle in forty may be short by more than the tolerable negative error for its size, and
+none by twice it.`,
+	"yield": `A stave log is cut into bolts of stave length, and blanks are laid out round each ring of
+heartwood between the core and the sapwood. Sawing loses a kerf and the knotty; splitting loses
+no kerf but far more to splits that wander and twist, which is why split oak costs so much more
+of the tree.`,
+	"design": `A cask's volume grows with the cube of its size at the same proportions, so a cask of a
+standard's shape for any volume has the standard's measures times the cube root of the ratio
+of their volumes. To fit a space, the largest cask of the shape touches its length or height.`,
+	"logger": `A logger's record of time, temperature and humidity is averaged month by month into a
+climate year, which then stands for the built in climates everywhere. Every month must have
+readings; a record of more than a year averages the same month of each year together.`,
+	"capacity": `A warehouse's racking is so many ricks on each floor, so many tiers in each rick and
+places along each tier, no higher than its kind of store stacks. A cask with no place is offered
+the lowest free one, the ground floor and the bottom tier first, where it is easiest to reach
+and coolest; casks filled first are placed first.`,
+	"sampling": `A sample drawn to nose a cask leaves it for good. A gauge already counts the samples
+drawn before it, so an estimate takes off only those drawn since its last gauge, and a cask is
+due a sample when it has gone unsampled, or unopened since its fill, for longer than asked.`,
 	"leaks": `Each span between gauges is set against what the angels' share should have taken
 where the cask lies. A cask losing two litres a year more than that and half again the
 expected loss is called leaking; one holding two litres a year more than it should is called

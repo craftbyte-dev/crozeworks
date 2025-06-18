@@ -59,3 +59,24 @@ func groupedOverview(b *strings.Builder) {
 		b.WriteString("\n")
 	}
 }
+
+// seeAlso is the explain topic behind each command's figures.
+var seeAlso = map[string]string{
+	"gauge": "gauging", "catalogue": "gauging", "design": "design", "dip": "dip", "dipchart": "dip",
+	"strength": "strength", "table": "strength", "regauge": "dip", "staves": "staves", "head": "staves",
+	"hoops": "hoops", "oak": "yield", "bill": "yield", "evaporate": "angels", "climate": "logger",
+	"sensitivity": "angels", "mature": "oak", "rejuvenate": "oak", "finish": "finishing", "solera": "solera",
+	"blend": "contraction", "reduce": "contraction", "pick": "contraction", "duty": "duty", "label": "labels",
+	"leaks": "leaks", "rotate": "rotation", "stock": "stock", "forecast": "angels",
+	"capacity": "capacity", "sample": "sampling",
+}
+
+// SeeAlso is the explain topic behind each command, so tests can hold every one to a real
+// topic.
+func SeeAlso() map[string]string {
+	out := map[string]string{}
+	for k, v := range seeAlso {
+		out[k] = v
+	}
+	return out
+}
