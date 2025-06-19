@@ -3,6 +3,7 @@ package cli_test
 import (
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -27,6 +28,10 @@ func TestCompletionScripts(t *testing.T) {
 }
 
 func TestBashCompletionParses(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		// the bash on a Windows runner may be the Linux subsystem's, which cannot read the path
+		t.Skip("bash on Windows may not see Windows paths")
+	}
 	bash, err := exec.LookPath("bash")
 	if err != nil {
 		t.Skip("no bash here")

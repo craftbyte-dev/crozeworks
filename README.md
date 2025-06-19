@@ -60,8 +60,10 @@ $ crozeworks strength 11 o.p.
   density 902.22 kg/m3 at 20.0 C
 ```
 
-`staves`, `head` and `hoops` plan the wood and iron for a cask; `dipchart` prints or draws a
-dip chart; `evaporate` and `mature` follow a cask through the years where it lies.
+`design` works out a new cask; `staves`, `head` and `hoops` plan its wood and iron, `bill` a
+whole run of them, and `oak` the logs they come from. `dipchart` prints or draws a dip chart,
+and `table` a gauger's card. `climate`, `evaporate`, `mature`, `finish` and `solera` follow
+spirit through the years where it lies.
 
 ## Vatting and bottling
 
@@ -121,7 +123,8 @@ $ crozeworks leaks --on 2025-03-01 examples/kilnbrae.json
 10 casks have no gauge to check
 ```
 
-`list`, `cask`, `duty`, `blend`, `map`, `lint` and `report` read the same file. Every command
+`list`, `cask`, `history`, `duty`, `pick`, `blend`, `bottle`, `sample`, `rotate`, `map`,
+`capacity`, `forecast`, `stock`, `compare`, `lint` and `report` read the same file. Every command
 that works for a date takes `--on`, and the warehouse commands exit 3 for a finding.
 
 ## What the figures rest on

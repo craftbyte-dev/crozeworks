@@ -51,3 +51,22 @@ func TestReportMistakes(t *testing.T) {
 		t.Fatal("unwritable file")
 	}
 }
+
+func TestReportComingOfAgeAndSamples(t *testing.T) {
+	r := run("report", "--on", "2025-03-01", "--age", "10y", "--sample-every", "2y", kilnbrae)
+	code(t, r, cli.OK)
+	contains(t, r, "## Coming of age", "Casks reaching 10 years in the year from 1 March 2025",
+		"- KB-1020 on 9 March 2025:", "bottles", "## Samples due", "12 casks unsampled for 2 years or more: KB-")
+	r = run("report", "--on", "2025-03-01", "--age", "40y", "--sample-every", "40y", kilnbrae)
+	code(t, r, cli.OK)
+	contains(t, r, "None.", "Every cask has been sampled within 40 years.")
+	r = run("report", "--on", "2025-03-01", "--to", "40%", "--bottle", "1 l", "--years", "3", kilnbrae)
+	code(t, r, cli.OK)
+	contains(t, r, "at 40.0% in 1.00 l bottles", "## Forecast", "by 1 March 2028 the stock would be", "in 3 years")
+	for _, args := range [][]string{{"report", "--age", "old", kilnbrae}, {"report", "--sample-every", "0 days", kilnbrae},
+		{"report", "--to", "x", kilnbrae}, {"report", "--bottle", "0 l", kilnbrae}, {"report", "--years", "0", kilnbrae}} {
+		if r := run(args...); r.code != cli.Usage {
+			t.Fatalf("%v: got %d", args, r.code)
+		}
+	}
+}

@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.3.0
+
+- `climate` reads a warehouse logger's record, or shows a built in climate, floor by floor;
+  `sensitivity` shows how the angels' share and the strength turn with the air.
+- `finish` follows a spirit into a finishing cask after its first.
+- `pick` chooses the casks for a vatting, sparing old stock and keeping the strength in a band.
+- `label` checks a declared strength and a batch's fills against the rules.
+- `capacity` measures how full the racking is and finds places for new casks; `compare` lists
+  what changed between two copies of a warehouse file.
+- `design` works out a new cask for a volume or a space; `bill` draws up what a run of casks
+  takes, from staves and iron to logs and a cooper's hours.
+- The report adds the casks coming of age and those due a sample; every command's help points
+  at the note behind it, and `help --all` prints every command at once.
+- Every help example is run as a test.
+
 ## 0.2.0
 
 - Bottling plans: when each cask comes of age, what it holds then and the bottles it fills.

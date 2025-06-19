@@ -57,7 +57,8 @@ func TestReadmeSamples(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer func() { _ = os.Chdir(wd) }()
-	blocks := strings.Split(string(raw), "```")
+	// a checkout on Windows may carry carriage returns; the commands write none
+	blocks := strings.Split(strings.ReplaceAll(string(raw), "\r\n", "\n"), "```")
 	samples := 0
 	for i := 1; i < len(blocks); i += 2 {
 		block := strings.TrimPrefix(blocks[i], "\n")
